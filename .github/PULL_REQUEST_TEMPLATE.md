@@ -1,37 +1,19 @@
-## 📋 Pull Request Description
-Brief description of the changes made in this PR.
+## Description
+<!-- Describe your changes in detail -->
+<!-- What is the purpose of this PR? Are there any background contexts we should know? -->
 
-## 🔄 Type of Change
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Documentation update
-- [ ] Code refactoring
-- [ ] Performance improvement
-- [ ] Other: _______________
+## Related Issues
+<!-- Link any related issues here. Use "Fixes #<issue_number>" or "Resolves #<issue_number>" -->
 
-## 🎯 Related Issues
-Fixes #(issue number)
-Closes #(issue number)
+## Screenshots / Screen Recordings
+<!-- If your changes affect the UI, please provide before/after screenshots or a short screen recording. -->
+<!-- Without visual proof, UI changes are much harder to review. -->
 
-## 📱 Testing
-- [ ] I have tested these changes locally
-- [ ] I have tested on different devices/Android versions
-- [ ] I have tested both FOSS and Full build variants
-- [ ] I have verified the app builds successfully
+## Testing Checklist
+- [ ] I have tested these changes on a physical device or emulator.
+- [ ] My code follows the project's coding standards (`./gradlew spotlessApply`).
+- [ ] I have checked for any build errors or warnings.
+- [ ] New and existing tests pass locally.
 
-## 📸 Screenshots
-If applicable, add screenshots to show the changes.
-
-## 📋 Checklist
-- [ ] My code follows the project's style guidelines
-- [ ] I have performed a self-review of my code
-- [ ] I have commented my code, particularly in hard-to-understand areas
-- [ ] I have made corresponding changes to the documentation
-- [ ] My changes generate no new warnings
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] New and existing unit tests pass locally with my changes
-- [ ] Any dependent changes have been merged and published
-
-## 🔍 Additional Notes
-Any additional information about the PR.
+## Additional Context
+<!-- Add any other context about the pull request here. -->

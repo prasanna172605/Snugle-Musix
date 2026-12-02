@@ -6,20 +6,20 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # WEB_REMIX Streaming - WebView JavaScript interfaces
--keepclassmembers class com.snuggle.music.utils.sabr.EjsNTransformSolver$SolverWebView {
+-keepclassmembers class com.abberant.snugglemusix.utils.sabr.EjsNTransformSolver$SolverWebView {
     @android.webkit.JavascriptInterface public *;
 }
--keepclassmembers class com.snuggle.music.utils.cipher.CipherWebView {
+-keepclassmembers class com.abberant.snugglemusix.utils.cipher.CipherWebView {
     @android.webkit.JavascriptInterface public *;
 }
--keepclassmembers class com.snuggle.music.utils.potoken.PoTokenWebView {
+-keepclassmembers class com.abberant.snugglemusix.utils.potoken.PoTokenWebView {
     @android.webkit.JavascriptInterface public *;
 }
 
 # Keep streaming utility classes
--keep class com.snuggle.music.utils.cipher.** { *; }
--keep class com.snuggle.music.utils.sabr.** { *; }
--keep class com.snuggle.music.utils.potoken.** { *; }
+-keep class com.abberant.snugglemusix.utils.cipher.** { *; }
+-keep class com.abberant.snugglemusix.utils.sabr.** { *; }
+-keep class com.abberant.snugglemusix.utils.potoken.** { *; }
 
 # Keep coroutine continuation for WebView callbacks
 -keepclassmembers class * {
@@ -117,11 +117,11 @@
 
 ## Queue Persistence Rules
 # Keep queue-related classes to prevent serialization issues in release builds
--keep class com.snuggle.music.models.PersistQueue { *; }
--keep class com.snuggle.music.models.PersistPlayerState { *; }
--keep class com.snuggle.music.models.QueueData { *; }
--keep class com.snuggle.music.models.QueueType { *; }
--keep class com.snuggle.music.playback.queues.** { *; }
+-keep class com.abberant.snugglemusix.models.PersistQueue { *; }
+-keep class com.abberant.snugglemusix.models.PersistPlayerState { *; }
+-keep class com.abberant.snugglemusix.models.QueueData { *; }
+-keep class com.abberant.snugglemusix.models.QueueType { *; }
+-keep class com.abberant.snugglemusix.playback.queues.** { *; }
 
 # Keep serialization methods for queue persistence
 -keepclassmembers class * implements java.io.Serializable {
@@ -135,7 +135,7 @@
 -keep interface com.yalantis.ucrop** { *; }
 
 ## Google Cast Rules
--keep class com.snuggle.music.cast.** { *; }
+-keep class com.abberant.snugglemusix.cast.** { *; }
 -keep class com.google.android.gms.cast.** { *; }
 -keep class androidx.mediarouter.** { *; }
 
@@ -143,8 +143,8 @@
 -dontwarn com.google.re2j.**
 
 # Vibra fingerprint library
--keep class com.snuggle.music.recognition.VibraSignature { *; }
--keepclassmembers class com.snuggle.music.recognition.VibraSignature {
+-keep class com.abberant.snugglemusix.recognition.VibraSignature { *; }
+-keepclassmembers class com.abberant.snugglemusix.recognition.VibraSignature {
     native <methods>;
 }
 
@@ -174,13 +174,20 @@
 }
 
 ## Listen Together Serialization
--keep class com.snuggle.music.listentogether.** { *; }
--keepclassmembers class com.snuggle.music.listentogether.** {
+-keep class com.abberant.snugglemusix.listentogether.** { *; }
+-keepclassmembers class com.abberant.snugglemusix.listentogether.** {
     *;
 }
--keepclassmembers class com.snuggle.music.listentogether.** {
+-keepclassmembers class com.abberant.snugglemusix.listentogether.** {
     *** Companion;
 }
--keepclasseswithmembers class com.snuggle.music.listentogether.** {
+-keepclasseswithmembers class com.abberant.snugglemusix.listentogether.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+## USB Audio Driver JNI Rules
+-keep class * extends java.lang.Object {
+    native <methods>;
+}
+-keep class com.abberant.snugglemusix.usbaudio.UsbAudioDriver { *; }
+-keep class com.abberant.snugglemusix.usbaudio.model.** { *; }

@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -24,6 +28,7 @@
 
     <!-- Microphone feature for music recognition (not required) -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
 <!--    install permission-->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -31,12 +36,34 @@
     <!-- Android TV -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
 
     <queries>
         <intent>
             <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
         </intent>
     </queries>
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
+        </intent>
+    </queries>
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="http" />
+        </intent>
+    </queries>
+
+
     <application
         android:name=".App"
         android:allowBackup="true"
@@ -51,7 +78,8 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="false"
-        android:theme="@style/Theme.snugglemusix"
+        android:largeHeap="true"
+        android:theme="@style/Theme.SnuggleMusix"
         tools:targetApi="tiramisu">
         <uses-library
             android:name="org.apache.http.legacy"
@@ -60,22 +88,20 @@
         <activity
             android:name=".ui.screens.CrashActivity"
             android:exported="false"
-            android:theme="@style/Theme.snugglemusix"
+            android:theme="@style/Theme.SnuggleMusix"
             android:excludeFromRecents="true"
             android:process=":crash" />
-
-        <activity
-            android:name=".WelcomeActivity"
-            android:exported="false"
-            android:theme="@style/Theme.snugglemusix">
-        </activity>
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.snugglemusix"
+            android:theme="@style/Theme.SnuggleMusix"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+            </intent-filter>
 
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -100,8 +126,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="https" />
-                <data android:host="prasanna0705.netlify.app" />
-                <data android:pathPrefix="/Snuggle-Musix/listen" />
+                <data android:host="metroserverx.meowery.eu" />
                 <data android:pathPrefix="/listen" />
             </intent-filter>
 
@@ -112,20 +137,22 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="snugglemusix" />
+                <data android:scheme="echomusic" />
                 <data android:host="listen" />
             </intent-filter>
-            <intent-filter>
+
+            <!-- Echo Music Share Links -->
+            <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data android:scheme="echomusic" />
-                <data android:host="listen" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="share.echomusic.fun" />
+                <data android:pathPrefix="/" />
             </intent-filter>
-
-
 
             <!-- Youtube filter -->
             <intent-filter android:autoVerify="true">
@@ -201,29 +228,20 @@
             android:name=".MainActivityAlias"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_legacy"
+            android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_legacy_round"
-            android:targetActivity=".WelcomeActivity">
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
 
-        <activity-alias
-            android:name=".MainActivityModern"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_round"
-            android:targetActivity=".WelcomeActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
+        <activity
+            android:name="com.abberant.snugglemusix.WelcomeActivity"
+            android:exported="false"
+            android:theme="@style/Theme.SnuggleMusix" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -234,12 +252,30 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
-
+        <!-- Covers for Android Auto / Automotive OS / the cluster, which only load
+             content:// artwork. Serves only URIs signed by AutomotiveArtwork. -->
+        <provider
+            android:name=".utils.AutomotiveArtworkProvider"
+            android:authorities="${applicationId}.artwork"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
         <provider
             android:name="com.dpi.DensityScaler"
             android:authorities="${applicationId}.com.dpi.DensityScaler"
             android:enabled="true"
             android:exported="false" />
+
+        <!-- Disable default WorkManagerInitializer for on-demand initialization in App.kt -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"
@@ -274,6 +310,11 @@
             android:foregroundServiceType="dataSync" />
 
         <service
+            android:name="androidx.media3.exoplayer.scheduler.PlatformScheduler$PlatformSchedulerService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="true" />
+
+        <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
@@ -294,50 +335,201 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
-
-
-        <!-- Google Cast Options Provider -->
-        <meta-data
-            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.snuggle.music.cast.CastOptionsProvider" />
-        <!-- Music Player Widget (5x2 / 5x1) -->
+        <!-- Music Widget -->
+        <!-- Music Widget -->
         <receiver
             android:name=".widget.MusicWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_music_player">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.snuggle.music.widget.PLAY_PAUSE" />
-                <action android:name="com.snuggle.music.widget.LIKE" />
-                <action android:name="com.snuggle.music.widget.NEXT" />
-                <action android:name="com.snuggle.music.widget.PREVIOUS" />
-                <action android:name="com.snuggle.music.widget.UPDATE_WIDGET" />
+                <action android:name="com.abberant.snugglemusix.widget.PLAY_PAUSE" />
+                <action android:name="com.abberant.snugglemusix.widget.LIKE" />
+                <action android:name="com.abberant.snugglemusix.widget.UPDATE_WIDGET" />
             </intent-filter>
+
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/music_widget_info" />
         </receiver>
 
-        <!-- Turntable Vinyl Widget (3x2) -->
+        <!-- Turntable Widget -->
         <receiver
             android:name=".widget.TurntableWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_turntable">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.snuggle.music.widget.TURNTABLE_PLAY_PAUSE" />
-                <action android:name="com.snuggle.music.widget.TURNTABLE_NEXT" />
-                <action android:name="com.snuggle.music.widget.TURNTABLE_PREVIOUS" />
-                <action android:name="com.snuggle.music.widget.TURNTABLE_LIKE" />
-                <action android:name="com.snuggle.music.widget.UPDATE_TURNTABLE_WIDGET" />
+                <action android:name="com.abberant.snugglemusix.widget.TURNTABLE_PLAY_PAUSE" />
+                <action android:name="com.abberant.snugglemusix.widget.TURNTABLE_LIKE" />
+                <action android:name="com.abberant.snugglemusix.widget.UPDATE_TURNTABLE_WIDGET" />
             </intent-filter>
+
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/turntable_widget_info" />
         </receiver>
 
+        <!-- Google Cast Options Provider -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.abberant.snugglemusix.cast.CastOptionsProvider" />
+        <!-- Google Cast Reconnection Service (required by setEnableReconnectionService(true)) -->
+        <service
+            android:name="com.google.android.gms.cast.framework.ReconnectionService"
+            android:exported="false"
+            android:process=":reconnection_service" />
+        <!-- Playlist Widget -->
+        <receiver
+            android:name=".widget.PlaylistWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_playlists">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/playlist_widget_info" />
+        </receiver>
+
+        <!-- Echo Modern Widget (4x2) -->
+        <receiver
+            android:name=".widget.EchoModernWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_modern_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.abberant.snugglemusix.widget.PLAY_PAUSE" />
+                <action android:name="com.abberant.snugglemusix.widget.LIKE" />
+                <action android:name="com.abberant.snugglemusix.widget.NEXT" />
+                <action android:name="com.abberant.snugglemusix.widget.PREVIOUS" />
+                <action android:name="com.abberant.snugglemusix.widget.UPDATE_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/snuggle_modern_widget_info" />
+        </receiver>
+
+        <!-- Echo Compact Glow Widget (2x2) -->
+        <receiver
+            android:name=".widget.EchoSquareWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_square_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.abberant.snugglemusix.widget.PLAY_PAUSE" />
+                <action android:name="com.abberant.snugglemusix.widget.LIKE" />
+                <action android:name="com.abberant.snugglemusix.widget.NEXT" />
+                <action android:name="com.abberant.snugglemusix.widget.PREVIOUS" />
+                <action android:name="com.abberant.snugglemusix.widget.UPDATE_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/snuggle_square_widget_info" />
+        </receiver>
+
+        <!-- Echo Showcase Card Widget (4x4) -->
+        <receiver
+            android:name=".widget.EchoShowcaseWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_showcase_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.abberant.snugglemusix.widget.PLAY_PAUSE" />
+                <action android:name="com.abberant.snugglemusix.widget.LIKE" />
+                <action android:name="com.abberant.snugglemusix.widget.NEXT" />
+                <action android:name="com.abberant.snugglemusix.widget.PREVIOUS" />
+                <action android:name="com.abberant.snugglemusix.widget.UPDATE_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/snuggle_showcase_widget_info" />
+        </receiver>
+
+        <!-- Echo Slim Pill Strip Widget (4x1) -->
+        <receiver
+            android:name=".widget.EchoSlimWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_slim_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.abberant.snugglemusix.widget.PLAY_PAUSE" />
+                <action android:name="com.abberant.snugglemusix.widget.LIKE" />
+                <action android:name="com.abberant.snugglemusix.widget.NEXT" />
+                <action android:name="com.abberant.snugglemusix.widget.PREVIOUS" />
+                <action android:name="com.abberant.snugglemusix.widget.UPDATE_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/snuggle_slim_widget_info" />
+        </receiver>
+
+        <!-- Echo Vinyl Square Turntable Widget (2x2/3x3) -->
+        <receiver
+            android:name=".widget.EchoVinylWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_vinyl_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.abberant.snugglemusix.widget.PLAY_PAUSE" />
+                <action android:name="com.abberant.snugglemusix.widget.LIKE" />
+                <action android:name="com.abberant.snugglemusix.widget.NEXT" />
+                <action android:name="com.abberant.snugglemusix.widget.PREVIOUS" />
+                <action android:name="com.abberant.snugglemusix.widget.UPDATE_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/snuggle_vinyl_widget_info" />
+        </receiver>
+
+        <!-- Echo Vintage Cream Turntable Widget (4x2) -->
+        <receiver
+            android:name=".widget.EchoVintageWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_vintage_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.abberant.snugglemusix.widget.PLAY_PAUSE" />
+                <action android:name="com.abberant.snugglemusix.widget.LIKE" />
+                <action android:name="com.abberant.snugglemusix.widget.NEXT" />
+                <action android:name="com.abberant.snugglemusix.widget.PREVIOUS" />
+                <action android:name="com.abberant.snugglemusix.widget.UPDATE_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/snuggle_vintage_widget_info" />
+        </receiver>
+
+        <!-- Echo Adaptive Player Widget (2-in-1 Compact / Expanded Queue) -->
+        <receiver
+            android:name=".widget.EchoAdaptiveWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_adaptive_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.abberant.snugglemusix.widget.PLAY_PAUSE" />
+                <action android:name="com.abberant.snugglemusix.widget.NEXT" />
+                <action android:name="com.abberant.snugglemusix.widget.PREVIOUS" />
+                <action android:name="com.abberant.snugglemusix.widget.SHUFFLE" />
+                <action android:name="com.abberant.snugglemusix.widget.REPEAT" />
+                <action android:name="com.abberant.snugglemusix.widget.SKIP_TO_QUEUE_ITEM" />
+                <action android:name="com.abberant.snugglemusix.widget.SKIP_TO_QUEUE_ITEM" />
+                <action android:name="com.abberant.snugglemusix.widget.UPDATE_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/snuggle_adaptive_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".widget.AdaptiveQueueWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
+
+
         <activity
-            android:name="com.music.echo.discord.DiscordOAuthCallbackActivity"
+            android:name="com.abberant.snugglemusix.discord.DiscordOAuthCallbackActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:noHistory="true">
@@ -357,6 +549,28 @@
             android:noHistory="true"
             android:theme="@style/Theme.Metrolist.Transparent" />
 
+        <!-- Music Recognizer Widget -->
+        <receiver
+            android:name=".widget.MusicRecognizerWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_recognizer_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.abberant.snugglemusix.widget.recognizer.TAP_MIC" />
+                <action android:name="com.abberant.snugglemusix.widget.recognizer.UPDATE" />
+                <action android:name="com.abberant.snugglemusix.widget.recognizer.RESET" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/recognizer_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".widget.MusicRecognizerWidgetService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <service
             android:name=".recognition.RecognitionForegroundService"
             android:exported="false"
@@ -366,7 +580,7 @@
         <service
             android:name=".quicksettings.MusicRecognizerTileService"
             android:label="@string/qs_tile_music_recognizer"
-            android:icon="@drawable/mic"
+            android:icon="@drawable/ic_qs_echo_logo"
             android:exported="true"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

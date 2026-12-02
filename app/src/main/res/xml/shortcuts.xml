@@ -6,8 +6,8 @@
         android:shortcutId="search"
         android:shortcutShortLabel="@string/search">
         <intent
-            android:action="com.snuggle.music.action.SEARCH"
-            android:targetClass="com.snuggle.music.MainActivity"
+            android:action="com.abberant.snugglemusix.action.SEARCH"
+            android:targetClass="com.abberant.snugglemusix.MainActivity"
             android:targetPackage="com.snuggle.music" />
     </shortcut>
     <shortcut
@@ -16,9 +16,8 @@
         android:shortcutId="library"
         android:shortcutShortLabel="@string/filter_library">
         <intent
-            android:action="com.snuggle.music.action.LIBRARY"
-            android:targetClass="com.snuggle.music.MainActivity"
+            android:action="com.abberant.snugglemusix.action.LIBRARY"
+            android:targetClass="com.abberant.snugglemusix.MainActivity"
             android:targetPackage="com.snuggle.music" />
     </shortcut>
 </shortcuts>
-

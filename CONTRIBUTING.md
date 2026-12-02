@@ -65,8 +65,8 @@ We are committed to providing a welcoming and inspiring community for all. We pl
 1. Fork the repository on GitHub
 2. Clone your fork locally:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/Snugle-Musix.git
-   cd Snugle-Musix
+   git clone https://github.com/YOUR_USERNAME/Snuggle-Musix.git
+   cd Snuggle-Musix
    ```
 3. Add the upstream repository:
    ```bash
@@ -95,8 +95,8 @@ If you want to test Firebase features:
 
 1. Create a Firebase project
 2. Add Android apps with package names:
-   - `com.snuggle.music` (release)
-   - `com.snuggle.music.debug` (debug)
+   - `com.abberant.snugglemusix` (release)
+   - `com.abberant.snugglemusix.debug` (debug)
 3. Copy the template and configure it with your Firebase credentials:
    ```bash
    cp app/google-services.json.template app/google-services.json
@@ -231,13 +231,17 @@ Fixes #123"
 git push origin feature/your-feature-name
 ```
 
-Then create a Pull Request on GitHub with:
-- Clear title and description
-- Reference to related issues
-- Screenshots for UI changes
-- Testing instructions
+**STRICT PULL REQUEST FORMATTING RULES:**
+When creating a Pull Request on GitHub, you **must** adhere to the following formatting rules. Failure to do so will result in your PR being rejected or closed.
 
-## Issue Guidelines
+1. **Title Format:** Must follow Conventional Commits (e.g., `feat(ui): add new player screen` or `fix(playback): resolve crash on skip`).
+2. **Detailed Description:** The PR body must clearly explain *what* changed and *why*. Vague descriptions like "fixed bug" or "UI improvements" are unacceptable.
+3. **Reference Issues:** Always link related issues using keywords (e.g., `Fixes #123` or `Closes #456`).
+4. **Screenshots/Videos:** **Mandatory** for any UI/UX changes.
+5. **Testing Instructions:** Provide clear, step-by-step instructions on how the reviewer can test your changes.
+6. **Release Notes:** Be aware that your PR title and description may be used directly in release notes and changelogs. Ensure it is grammatically correct and professional.
+
+If your PR does not meet these criteria, you will be asked to update it before review begins.
 
 ### Bug Reports
 
@@ -292,23 +296,42 @@ We provide issue templates for:
 
 ### Code Organization
 
+Path: `app/src/main/kotlin/com/abberant/snugglemusix/`
+
+> **Note:** We are currently in Phase 1 of modularizing the application. The `lyrics` and `playback` code, along with shared `constants` and `models`, are actively being migrated out of `:app` into dedicated `:lyrics`, `:playback`, and `:core` Gradle modules. The structure below represents the legacy monolithic structure until migration is complete.
+
 ```
-app/src/main/java/com/maxrave/snuggle/
-├── ui/                    # UI components and screens
-│   ├── components/        # Reusable UI components
-│   ├── screens/          # Screen-specific UI
-│   └── theme/            # Theme and styling
-├── data/                 # Data layer
-│   ├── repository/       # Repository implementations
-│   ├── local/           # Local data sources
-│   └── remote/          # Remote data sources
-├── domain/              # Domain layer
-│   ├── model/           # Domain models
-│   ├── repository/      # Repository interfaces
-│   └── usecase/         # Use cases
-└── common/              # Common utilities
-    ├── utils/           # Utility functions
-    └── extensions/      # Extension functions
+ai/             AI features (lyrics translation providers, etc.)
+api/            External API clients not covered by a dedicated module
+constants/      Preference keys / constant definitions (DataStore keys live here)
+data/           Data layer glue
+db/
+  entities/     Room entities (Song, Album, Artist, Playlist, Lyrics, etc.)
+  daos/         Room DAOs
+di/             Hilt modules (AppModule, NetworkModule, Qualifiers, entry points)
+discord/        Discord Rich Presence integration
+Snuggle Musix/      Core app-level classes
+eq/             Equalizer
+extensions/     Kotlin extension functions
+listentogether/ "Listen Together" synced group listening feature
+localmedia/     Local on-device media file playback
+lyrics/         Lyrics orchestration
+models/         Shared data models
+playback/       Media3/ExoPlayer service, download manager, queueing, audio
+quicksettings/  Android quick settings tile
+recognition/    Music recognition (Snuggle Find) app-side logic
+spotify/        Spotify API integration
+spotifyimport/  Import playlists/tracks from Spotify
+ui/
+  component/    Reusable Compose components (backdrop, floating tab bar, shimmer, etc.)
+  menu/         Context/dropdown menus
+  player/       Now-playing / player UI
+  screens/      Top-level screens (Home, Search, Library, Album, Artist, Settings, etc.)
+  theme/        Theme.kt, Type.kt, Font.kt, color extraction, dynamic color
+  utils/        UI-specific utilities
+utils/          General utilities
+viewmodels/     ViewModels, one (or a few) per screen/feature
+widget/         Home-screen widget
 ```
 
 ### Naming Conventions
@@ -317,7 +340,7 @@ app/src/main/java/com/maxrave/snuggle/
 - **Functions**: camelCase (`playMusic()`)
 - **Variables**: camelCase (`currentSong`)
 - **Constants**: UPPER_SNAKE_CASE (`MAX_VOLUME`)
-- **Packages**: lowercase (`com.maxrave.snuggle.ui`)
+- **Packages**: lowercase (`com.abberant.snugglemusix.ui`)
 
 ## Testing
 
@@ -341,7 +364,7 @@ app/src/main/java/com/maxrave/snuggle/
 ./gradlew test
 
 # Run specific test class
-./gradlew test --tests "iad1tya.snuggle.MusicPlayerTest"
+./gradlew test --tests "com.abberant.snugglemusix.MusicPlayerTest"
 
 # Run tests with coverage
 ./gradlew testDebugUnitTestCoverage
