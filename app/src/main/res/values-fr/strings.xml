@@ -464,7 +464,7 @@
     <string name="restore_failed">Échec de la restauration de la sauvegarde</string>
 
     <string name="discord_integration">Intégration Discord</string>
-    <string name="discord_information">echomusic utilise la bibliothèque KizzyRPC pour définir le statut de votre compte Discord. Cela implique d\'utiliser la connexion à la passerelle de Discord, ce qui peut être considéré comme une violation des conditions d\'utilisation de Discord. Toutefois, aucun cas de suspension de compte utilisateur n\'est connu pour cette raison. À utiliser à vos propres risques.\n\echomusic extraira uniquement votre jeton, et tout le reste est enregistré localement.</string>
+    <string name="discord_information">Snuggle Musix utilise la bibliothèque KizzyRPC pour définir le statut de votre compte Discord. Cela implique d\'utiliser la connexion à la passerelle de Discord, ce qui peut être considéré comme une violation des conditions d\'utilisation de Discord. Toutefois, aucun cas de suspension de compte utilisateur n\'est connu pour cette raison. À utiliser à vos propres risques.\n\Snuggle Musix extraira uniquement votre jeton, et tout le reste est enregistré localement.</string>
     <string name="dismiss">Ignorer</string>
     <string name="options">Options</string>
     <string name="preview">Aperçu</string>

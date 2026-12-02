@@ -8,5 +8,4 @@
 - **Streamlined Navigation & Snuggle Wrapped**: Clean two-tab Liquid Glass navbar (`Home` + `Library` with dedicated `Search` & `Voice` circles), isolated Snuggle Wrapped player, updated onboarding, and USB Audio DAC JNI fixes.
 
 ### Assets
-- `SnuggleMusix-1.0.4-ARM64.apk` (~78 MiB — Recommended for arm64-v8a Android devices)
 - `SnuggleMusix-1.0.4-Universal.apk` (~140 MiB — All ABIs: arm64-v8a, armeabi-v7a, x86, x86_64)

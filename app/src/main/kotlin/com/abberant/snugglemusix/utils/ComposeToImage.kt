@@ -547,7 +547,7 @@ object ComposeToImage {
         ContentValues().apply {
           put(MediaStore.MediaColumns.DISPLAY_NAME, "$fileName.png")
           put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-          put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/echomusic")
+          put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Snuggle Musix")
         }
       val uri =
         context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
