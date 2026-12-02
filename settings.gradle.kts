@@ -29,9 +29,32 @@ include(
     ":shazamkit",
     ":artistvideo",
     ":canvas",
-    ":snugglecanvas",
+    ":snugglecanvasmodule",
     ":applecanvas",
     ":unison",
-    ":snugglemusiccanvas",
-    ":jiosaavn"
+    ":core",
+    ":lyrics",
+    ":playback",
+    ":usbaudio",
+    ":metadata",
+    ":dsp-core",
+    ":audio-dsp",
+    ":domain"
 )
+
+
+// Use a local copy of BravePipe Extractor.
+// We assume, that echomusic and BravePipe Extractor have the same parent directory.
+// If this is not the case, please change the path in includeBuild().
+//
+// For this to work you also need to change the implementation in innertube/build.gradle.kts
+// to one which does not specify a version.
+// From:
+//      implementation(libs.newpipe.extractor)
+// To:
+//      implementation("com.github.bravepipeproject:extractor")
+// includeBuild("../BravePipeExtractor") {
+//     dependencySubstitution {
+//         substitute(module("com.github.bravepipeproject:extractor")).using(project(":extractor"))
+//     }
+// }

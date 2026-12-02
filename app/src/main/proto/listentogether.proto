@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package com.snuggle.music.listentogether.proto;
+package com.abberant.snugglemusix.listentogether.proto;
 
-option java_package = "com.snuggle.music.listentogether.proto";
+option java_package = "com.abberant.snugglemusix.listentogether.proto";
 option java_multiple_files = false;
 option java_outer_classname = "Listentogether";
 
@@ -33,6 +33,11 @@ message RoomState {
   int64 last_update = 7;
   float volume = 8;
   repeated TrackInfo queue = 9;
+  bool allow_participant_control = 10;
+}
+
+message UpdateRoomSettingsPayload {
+  bool allow_participant_control = 1;
 }
 
 message CreateRoomPayload {

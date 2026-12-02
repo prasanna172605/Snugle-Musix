@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home">Početna</string>
     <string name="songs">Pesme</string>
@@ -29,7 +29,7 @@
     <string name="most_played_artists">Najslušaniji izvođači</string>
     <string name="most_played_albums">Najslušaniji albumi</string>
     <string name="search">Pretraži</string>
-    <string name="search_yt_music">Search in Snuggle Musix…</string>
+    <string name="search_yt_music">Pretraži YouTube Music…</string>
     <string name="filter_downloaded">Preuzeto</string>
     <string name="filter_all">Sve</string>
     <string name="filter_songs">Pesme</string>
@@ -220,11 +220,11 @@
     <string name="backup_create_failed">Nije moguće napraviti rezervnu kopiju</string>
     <string name="restore_failed">Neuspešno vraćanje rezervne kopije</string>
     <string name="discord_integration">Discord integracija</string>
-    <string name="discord_information">echomusic koristi KizzyRPC biblioteku kako bi stavio tvoj Discord status. Ovo uključuje korištenje Discord Gateway spajanja, što bi se moglo smatrati prekršajem Discord-ovog TOS-a. Međutim nema poznatih slučajeva gde su korisnički nalozi bili suspendovani zbog ovog razloga. Korisite na svoj rizik.\n\nechomusic će samo izvesti tvoj žeton, i sve drugo je sklađeno lokalno.</string>
+    <string name="discord_information">Snuggle Musix koristi KizzyRPC biblioteku kako bi stavio tvoj Discord status. Ovo uključuje korištenje Discord Gateway spajanja, što bi se moglo smatrati prekršajem Discord-ovog TOS-a. Međutim nema poznatih slučajeva gde su korisnički nalozi bili suspendovani zbog ovog razloga. Korisite na svoj rizik.\n\nSnuggle Musix će samo izvesti tvoj žeton, i sve drugo je sklađeno lokalno.</string>
     <string name="dismiss">Odbaci</string>
     <string name="options">Opcije</string>
     <string name="enable_discord_rpc">Omogući Bogatu Prisutnost</string>
-    <string name="about">O echomusic-u</string>
+    <string name="about">O Snuggle Musix-u</string>
     <string name="app_version">Verzija aplikacije</string>
     <string name="new_version_available">Dostupna je nova verzija</string>
     <string name="translation_models">Modeli prevođenja</string>
@@ -288,25 +288,18 @@
     <string name="use_login_for_browse">Koristite prijavu za pregledanje sadržaja</string>
     <string name="use_login_for_browse_desc">Ovo može uticati na sadržaj koji vidite i, na primer, prikazivati albume koji su dostupni samo za Premium korisnike ako ste prijavljeni sa Premium nalogom</string>
     <string name="action_login">Uloguj se</string>
-
-
     <!-- Bottom navigation -->
     <string name="music">Muzika</string>
-
     <!-- Search -->
     <string name="filter_local">Lokalno</string>
-
     <!-- Album screen -->
     <string name="album_description_placeholder">Ovo je privremeni opis albuma. Uživajte u pesmama ispod!</string>
-
     <!-- Playlist -->
     <string name="you_might_also_like">Povezane plejliste</string>
-
     <!-- Button -->
     <string name="shuffle_content_desc">Promešaj</string>
     <string name="shuffle_label">Promešaj</string>
     <string name="pause">Pauziraj</string>
-
     <!-- Menu -->
     <string name="saving">Čuvanje u toku</string>
     <string name="saved">Sačuvano</string>
@@ -314,7 +307,6 @@
     <string name="add_to_an_playlist">Dodaj</string>
     <string name="more_label">Više</string>
     <string name="releases_for_you">Izdanja za vas</string>
-
     <!-- Dialog -->
     <string name="hide_status_bar_on_fullscreen">Sakrij statusnu traku na celom ekranu</string>
     <string name="hide_status_bar_on_fullscreen_desc">Sakrij statusnu traku kada je aktivan režim celog ekrana za tekst pesme</string>
@@ -322,7 +314,7 @@
     <string name="lyrics_swipe_to_change_song_desc">Prevucite prstom levo ili desno u delu izvođača i naziva pesme na celom ekranu teksta da promenite pesmu</string>
     <string name="lyrics_thumbnail_play_pause">Prikaži dugme za puštanje/pauzu na sličici</string>
     <string name="lyrics_thumbnail_play_pause_desc">Prikaži preklopno dugme za puštanje/pauzu na sličici pesme na celom ekranu teksta</string>
-
+    <string name="picker_not_available">Elector documentorum in hac machina non praesto est. Utetur directorio exportationis defalto applicationis.</string>
     <!-- Plurals -->
     <plurals name="n_apk_found">
         <item quantity="zero">Nije pronađen nijedan APK</item>
@@ -330,7 +322,6 @@
         <item quantity="few">Pronađena %d APK-a</item>
         <item quantity="other">Pronađeno %d APK-a</item>
     </plurals>
-
     <!-- Settings -->
     <string name="theme_desc">Prilagodite temu aplikacije</string>
     <string name="theme_colors">Tema i boje</string>
@@ -361,7 +352,6 @@
     <string name="standard_lyrics_blur">Standardno zamućenje teksta</string>
     <string name="listen_together_smart_resync">Pametna mrežna ponovna sinhronizacija</string>
     <string name="listen_together_smart_resync_desc">Automatski se uskladite sa domaćinom nakon prekida veze</string>
-
     <string name="spotify_import_title">Uvezi sa Spotifyja</string>
     <string name="spotify_import_desc">Povežite Spotify, izaberite plejliste i preslikajte ih u lokalne Snuggle Musix plejliste.</string>
     <string name="spotify_connect">Poveži Spotify</string>
@@ -387,5 +377,118 @@
     <string name="spotify_clear_selection">Očisti</string>
     <string name="spotify_account">Spotify nalog</string>
     <string name="spotify_waiting_for_login">Čekanje na Spotify prijavu</string>
+    <string name="export_directory_unavailable">Unable to access an export directory on this device.</string>
+    <string name="loading">Učitavanje</string>
+    <string name="added_to_playlist">Dodat u %s</string>
+    <string name="more_options">Više opcija</string>
+    <string name="export_as_csv">Izvezi kao CSV</string>
+    <string name="export_playlist_desc">Izvezi pesme iz plejliste u CSV fajl</string>
+    <string name="export_successful">Plejlista je uspešno izvezena</string>
+    <string name="activity_history">Rezime slušanja</string>
+    <string name="total_listening_time">Ukupno vreme slušanja</string>
+    <string name="unique_songs">Različite pesme</string>
+    <string name="unique_artists">Različiti izvođači</string>
+    <string name="unique_albums">Različiti albumi</string>
+    <string name="selected_period">Izabrani period</string>
+    <string name="hours_minutes_format">%1$d č %2$d min</string>
+    <string name="content_sponsor_block">SponsorBlock (automatsko preskakanje)</string>
+    <string name="content_sponsor_block_desc">Automatski preskače sponzorisane delove, uvode i delove video-snimaka bez muzike</string>
+    <string name="spotify_import_by_link">Uvezi plejlistu putem veze</string>
+    <string name="spotify_import_by_link_desc">Nalepite vezu do Spotify plejliste da biste je uvezli, čak i ako plejlista nije vaša</string>
+    <string name="spotify_import_by_link_hint">https://open.spotify.com/playlist/…</string>
+    <string name="spotify_add">Dodaj</string>
+    <string name="spotify_invalid_playlist_link">To ne izgleda kao veza do Spotify plejliste. Koristite vezu poput https://open.spotify.com/playlist/…</string>
+    <string name="service_uptime">Dostupnost usluga</string>
+    <string name="service_uptime_desc">Proverite status dobavljača muzike</string>
+    <string name="music_providers">Dobavljači muzike</string>
+    <string name="canvas_providers">Dobavljači Canvas sadržaja</string>
+    <string name="lyrics_providers">Dobavljači tekstova pesama</string>
+    <string name="other_services">Ostale usluge</string>
+    <string name="status_online">Na mreži</string>
+    <string name="status_offline">Van mreže</string>
+    <string name="status_checking">Provera...</string>
+    <string name="recognition_notification_channel_name">Prepoznavanje muzike</string>
+    <string name="recognition_notification_channel_desc">Prikazuje obaveštenje tokom prepoznavanja pesme iz brzih podešavanja</string>
+    <string name="recognition_notification_listening">Osluškivanje muzike…</string>
+    <string name="recognition_notification_processing">Prepoznavanje…</string>
+    <string name="recognition_notification_no_match">Nije pronađeno podudaranje</string>
+    <string name="recognition_notification_failed">Prepoznavanje nije uspelo</string>
+    <string name="listen_on_echo_music">Slušaj na Snuggle Musix</string>
+    <string name="qs_tile_music_recognizer">Prepoznaj muziku</string>
+    <string name="echo_brain_beta">Echo Brain (beta)</string>
+    <string name="echo_brain_enable">Omogući Echo Brain</string>
+    <string name="echo_brain_enable_desc">Automatski dodaje preporuke veštačke inteligencije na osnovu vaših navika slušanja</string>
+    <string name="echo_brain_profile_statistics">Statistika profila</string>
+    <string name="echo_brain_learning_level">Nivo učenja</string>
+    <string name="echo_brain_initiate">Pokreni</string>
+    <string name="echo_brain_total_interactions">Ukupno interakcija</string>
+    <string name="echo_brain_interactions_tracked">Praćeno interakcija: %1$d</string>
+    <string name="echo_brain_discovered_genres">Otkriveni žanrovi</string>
+    <string name="echo_brain_distinct_genres_identified">Prepoznato različitih žanrova: %1$d</string>
+    <string name="echo_brain_analyzed_artists">Analizirani izvođači</string>
+    <string name="echo_brain_artists_mapped">Mapirano izvođača: %1$d</string>
+    <string name="echo_brain_data_management">Upravljanje podacima</string>
+    <string name="echo_brain_export_profile">Izvezi profil</string>
+    <string name="echo_brain_export_profile_desc">Sačuvajte svoju neuronsku mapu u datoteku</string>
+    <string name="echo_brain_import_profile">Uvezi profil</string>
+    <string name="echo_brain_import_profile_desc">Učitajte prethodno sačuvanu neuronsku mapu</string>
+    <string name="echo_brain_reset_profile">Resetuj profil</string>
+    <string name="echo_brain_reset_profile_desc">Izbrišite sve naučene podatke i počnite iznova</string>
+    <string name="echo_brain_reset_neural_profile">Resetuj neuronski profil</string>
+    <string name="echo_brain_reset_neural_profile_desc">Ovim ćete trajno izbrisati sve naučene postavke. Mehanizam će početi da uči od početka.</string>
+    <string name="echo_brain_profile_exported_successfully">Profil je uspešno izvezen</string>
+    <string name="echo_brain_export_failed">Izvoz nije uspeo</string>
+    <string name="echo_brain_profile_imported_successfully">Profil je uspešno uvezen</string>
+    <string name="echo_brain_import_failed_invalid_file">Uvoz nije uspeo: nevažeća datoteka</string>
+    <string name="listenbrainz_scrobbling">ListenBrainz skroblovanje</string>
+    <string name="listenbrainz_scrobbling_description">Automatski šalje preslušane numere na ListenBrainz</string>
+    <string name="set_listenbrainz_token">Postavi ListenBrainz token</string>
+    <string name="youtube_decryption_settings">Echo Extractor</string>
+    <string name="youtube_decryption_desc">Podesite postavke ekstraktora</string>
+    <string name="youtube_decryption_support">Echo Extractor</string>
+    <string name="youtube_decryption_support_desc">Automatski izdvaja konfiguracije za reprodukciju sa YouTube-a. Zaključano na aktivno stanje.</string>
+    <string name="force_update_cipher">Prinudno ažuriraj konfiguracije</string>
+    <string name="force_update_cipher_desc">Preuzmite najnovija zamenska mapiranja ekstraktora. Ograničeno na 3 ažuriranja dnevno.</string>
+    <string name="youtube_decryption_info">Mapiranja ekstraktora dinamički se preuzimaju sa vašeg samostalno hostovanog čvora. Odbrojavanje na vrhu prikazuje preostalo vreme do sledeće automatske provere sinhronizacije. Ako ručno ažuriranje zatražite više od 3 puta, biće blokirano na 1 dan.</string>
+    <string name="last_updated">Poslednje ažuriranje</string>
+    <string name="last_updated_never">Nikada</string>
+    <string name="cipher_update_success">Mapiranja ekstraktora su ažurirana! Učitano plejera: %d.</string>
+    <string name="cipher_update_failed">Ažuriranje mapiranja ekstraktora nije uspelo: %s</string>
+    <string name="cipher_updating">Ažuriranje konfiguracija ekstraktora…</string>
+    <string name="hours_label">Sati</string>
+    <string name="minutes_label">Minuti</string>
+    <string name="seconds_label">Sekunde</string>
+    <string name="liquid_glass">Tečno staklo (beta)</string>
+    <string name="player_background_liquid_glass">Tečno staklo</string>
+    <string name="liquid_glass_settings">Tečno staklo (beta)</string>
+    <string name="liquid_glass_global_enabled">Omogući tečno staklo</string>
+    <string name="liquid_glass_effects">Efekti</string>
+    <string name="liquid_glass_appearance">Izgled</string>
+    <string name="liquid_glass_per_component">Po komponenti</string>
+    <string name="liquid_glass_vibrancy">Živost boja</string>
+    <string name="liquid_glass_vibrancy_desc">Povećava zasićenost staklene pozadine</string>
+    <string name="liquid_glass_blur_radius">Poluprečnik zamućenja</string>
+    <string name="liquid_glass_blur_radius_desc">Količina zamućenja na staklenoj površini</string>
+    <string name="liquid_glass_lens_height">Visina prelamanja sočiva</string>
+    <string name="liquid_glass_lens_amount">Količina prelamanja sočiva</string>
+    <string name="liquid_glass_chromatic_aberration">Hromatska aberacija</string>
+    <string name="liquid_glass_depth_effect">Efekat dubine</string>
+    <string name="liquid_glass_surface_opacity">Neprozirnost površine</string>
+    <string name="liquid_glass_surface_opacity_desc">Neprozirnost obojenog sloja stakla radi bolje čitljivosti</string>
+    <string name="liquid_glass_surface_tint">Nijansa površine</string>
+    <string name="liquid_glass_surface_tint_desc">Boja nijanse koja se primenjuje na staklenu površinu</string>
+    <string name="liquid_glass_text_color">Boja teksta na staklu</string>
+    <string name="liquid_glass_text_color_desc">Boja teksta koja se koristi na staklenim površinama</string>
+    <string name="liquid_glass_player">Stakleni plejer</string>
+    <string name="liquid_glass_mini_player">Stakleni mini-plejer</string>
+    <string name="liquid_glass_nav_bar">Staklena traka za navigaciju</string>
+    <string name="nav_bar_style">Stil trake za navigaciju</string>
+    <string name="floating_nav_bar">Plutajuća traka za navigaciju</string>
+    <string name="floating_nav_bar_desc">Plutajuća traka kartica u iOS stilu koja se smanjuje tokom pomeranja</string>
+    <string name="liquid_glass_performance_warning">Prikazivanje tečnog stakla zahteva mnogo resursa i na nekim uređajima može da smanji glatkoću rada i trajanje baterije</string>
+    <string name="liquid_glass_requires_floating_nav_bar">Zahteva da plutajuća traka za navigaciju bude omogućena</string>
+    <string name="color_picker_hex">Heksadecimalno</string>
+    <string name="color_white">Bela</string>
+    <string name="color_light_gray">Svetlosiva</string>
+    <string name="color_black">Crna</string>
 </resources>
-

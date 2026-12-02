@@ -58,7 +58,7 @@
     <string name="collaborator_section">همکاران</string>
     <string name="app_info_section">اطلاعات برنامه</string>
     <string name="community_section">انجمن</string>
-    <string name="developer_name">Prasanna</string>
+    <string name="developer_name">echoDH P ASHOKAN</string>
     <string name="app_developer">توسعه‌دهنده اصلی</string>
     <string name="website">وب‌سایت</string>
     <string name="collaborator_tboyke">T-Boyke</string>
@@ -81,4 +81,3 @@
     <string name="release_date_v">تاریخ انتشار: %1$s</string>
     <string name="update_size_v">حجم: %1$s مگابایت</string>
 </resources>
-

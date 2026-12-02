@@ -1,22 +1,19 @@
 version: 2
 updates:
-  # Disable automatic action updates — we control versions manually
+  # Enable updates for Gradle/Android dependencies
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      
+  # Enable updates for GitHub Actions workflows
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "monthly"   # Monthly instead of daily/weekly to reduce noise
-    open-pull-requests-limit: 3
+      interval: "monthly"
     labels:
       - "dependencies"
-    commit-message:
-      prefix: "build(deps)"
-    ignore:
-      # Pin to v4 for all common actions to avoid constant updates
-      - dependency-name: "actions/checkout"
-        versions: [">=5"]
-      - dependency-name: "actions/setup-java"
-        versions: [">=5"]
-      - dependency-name: "actions/cache"
-        versions: [">=5"]
-      - dependency-name: "actions/upload-artifact"
-        versions: [">=5"]
+      - "github_actions"

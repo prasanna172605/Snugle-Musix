@@ -1,6 +1,6 @@
 {
   global:
-    Java_com_echomusic_music_recognition_VibraSignature_*;
+    Java_com_abberant_snugglemusix_recognition_VibraSignature_*;
   local:
     *;
 };
