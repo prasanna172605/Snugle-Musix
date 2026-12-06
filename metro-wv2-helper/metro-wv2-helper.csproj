@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon />
+    <StartupObject />
+    <AssemblyName>metro-wv2-helper</AssemblyName>
+    <RootNamespace>MetroWv2Helper</RootNamespace>
+    <!-- Identify the unsigned helper; Defender's ML model flags single-file apps with placeholder version info. -->
+    <Company>Metrolist Project</Company>
+    <Product>Metrolist</Product>
+    <AssemblyTitle>Metrolist YouTube sign-in helper</AssemblyTitle>
+    <Description>Signs in to YouTube Music for Metrolist Desktop using Microsoft Edge WebView2.</Description>
+    <Copyright>Copyright (C) 2026 Metrolist Project</Copyright>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <!-- WebView2 injects its unused WPF assembly into WinForms projects, causing a false
+       WindowsBase version conflict on modern .NET. Remove only that unused reference. -->
+  <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>

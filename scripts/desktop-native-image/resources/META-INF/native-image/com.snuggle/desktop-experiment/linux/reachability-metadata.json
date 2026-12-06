@@ -1,0 +1,767 @@
+{
+  "reflection": [
+    {
+      "type": "com.snuggle.shared.playback.ffmpeg.PipeWireLibrary",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.shared.playback.ffmpeg.PipeWireLibrary"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.shared.playback.ffmpeg.PipeWireStateCallback",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.snuggle.shared.playback.ffmpeg.PipeWireDrainedCallback",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.snuggle.desktop.input.LinuxPhysicalKeyCapture$callback$1",
+      "methods": [
+        {
+          "name": "invoke",
+          "parameterTypes": [
+            "com.sun.jna.Pointer",
+            "com.sun.jna.Pointer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.snuggle.desktop.input.X11",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.input.X11"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.input.XTestRecord",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.input.XTestRecord"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.input.Posix",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.input.Posix"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.input.PollFd",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.input.XRecordInterceptProc",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.snuggle.desktop.input.XRecordInterceptData",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.utils.WindowMoveX11",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.utils.WaylandScale$LibC",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.utils.NativeMemoryTrimmer$LinuxAllocator",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.web.LinuxWebViewCanvas$Gdk",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.web.GLib",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.shared.settings.LinuxSecretServiceWriter$Secret",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.shared.settings.LinuxSecretServiceWriter$Glib",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.shared.settings.LinuxSecretServiceWriter$Gio",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.shared.settings.LinuxSecretServiceWriter$Gobject",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.shared.settings.LinuxSecretServiceWriter$BackendCallback",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.web.GtkTask",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.utils.WindowMoveX11"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.utils.WaylandScale$LibC"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.utils.NativeMemoryTrimmer$LinuxAllocator"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.web.LinuxWebViewCanvas$Gdk"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.web.GLib"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.shared.settings.LinuxSecretServiceWriter$Secret"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.shared.settings.LinuxSecretServiceWriter$Glib"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.shared.settings.LinuxSecretServiceWriter$Gio"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.shared.settings.LinuxSecretServiceWriter$Gobject"
+        ]
+      }
+    },
+    {
+      "type": "com.sun.jna.platform.unix.LibC",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.sun.jna.platform.unix.LibC"
+        ]
+      }
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$Atom",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$Colormap",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$Display",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$Drawable",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$Window",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$WindowByReference",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XAnyEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XButtonEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XCirculateEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XCirculateRequestEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XClientMessageEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XClientMessageEvent$Data",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XColormapEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XConfigureEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XConfigureRequestEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XCreateWindowEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XCrossingEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XDestroyWindowEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XErrorEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XExposeEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XFocusChangeEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XGenericEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XGenericEventCookie",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XGraphicsExposeEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XGravityEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XID",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XKeyEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XKeymapEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XMapEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XMapRequestEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XMappingEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XMotionEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XNoExposeEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XPropertyEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XReparentEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XResizeRequestEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XSelectionClearEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XSelectionEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XSelectionRequestEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XUnmapEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.X11$XVisibilityEvent",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "sun.awt.AWTAccessor",
+      "methods": [
+        {
+          "name": "getAWTEventAccessor",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.awt.AWTAccessor$AWTEventAccessor",
+      "methods": [
+        {
+          "name": "getBData",
+          "parameterTypes": [
+            "java.awt.AWTEvent"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$WebKit",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.web.WebKitGtkView$WebKit"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$JavaScriptCore",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.web.WebKitGtkView$JavaScriptCore"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$Soup",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.web.WebKitGtkView$Soup"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$GObject",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.web.WebKitGtkView$GObject"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$GLib",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.web.WebKitGtkView$GLib"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$Gtk",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.web.WebKitGtkView$Gtk"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$LoadChangedCallback",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$DecidePolicyCallback",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$AsyncReadyCallback",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$LoadChangedHandler",
+      "methods": [
+        {
+          "name": "invoke",
+          "parameterTypes": [
+            "com.sun.jna.Pointer",
+            "int",
+            "com.sun.jna.Pointer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$NavigationPolicyHandler",
+      "methods": [
+        {
+          "name": "invoke",
+          "parameterTypes": [
+            "com.sun.jna.Pointer",
+            "com.sun.jna.Pointer",
+            "int",
+            "com.sun.jna.Pointer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.snuggle.desktop.web.WebKitGtkView$AsyncResultHandler",
+      "methods": [
+        {
+          "name": "invoke",
+          "parameterTypes": [
+            "com.sun.jna.Pointer",
+            "com.sun.jna.Pointer",
+            "com.sun.jna.Pointer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.freedesktop.dbus.interfaces.Properties",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "org.freedesktop.dbus.interfaces.Properties"
+        ]
+      }
+    },
+    {
+      "type": "org.freedesktop.dbus.connections.base.GlobalHandler",
+      "allDeclaredMethods": true,
+      "allDeclaredClasses": true
+    },
+    {
+      "type": "org.freedesktop.dbus.interfaces.Peer",
+      "allDeclaredMethods": true,
+      "allDeclaredClasses": true
+    },
+    {
+      "type": "org.freedesktop.dbus.interfaces.Introspectable",
+      "allDeclaredMethods": true,
+      "allDeclaredClasses": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "org.freedesktop.dbus.interfaces.DBus"
+        ]
+      }
+    },
+    {
+      "type": "org.freedesktop.dbus.exceptions.DBusExecutionException",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.freedesktop.dbus.connections.impl.DBusConnection",
+      "allPublicMethods": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "org.freedesktop.dbus.connections.AbstractConnection",
+      "allPublicMethods": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "io.github.vinceglb.filekit.dialogs.platform.xdg.FileChooserDbusInterface",
+      "allDeclaredMethods": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "io.github.vinceglb.filekit.dialogs.platform.xdg.FileChooserDbusInterface"
+        ]
+      }
+    },
+    {
+      "type": "io.github.vinceglb.filekit.dialogs.platform.xdg.Pair",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "sun.awt.shell.ShellFolderManager",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "glob": "META-INF/services/org.freedesktop.dbus.spi.message.ISocketProvider"
+    },
+    {
+      "module": "java.desktop",
+      "glob": "javax/swing/plaf/metal/icons/ocean/*.gif"
+    },
+    {
+      "glob": "libpipewire-0.3.so.0"
+    },
+    {
+      "glob": "linux-x86-64/libpipewire-0.3.so.0"
+    },
+    {
+      "glob": "linux-aarch64/libpipewire-0.3.so.0"
+    }
+  ]
+}

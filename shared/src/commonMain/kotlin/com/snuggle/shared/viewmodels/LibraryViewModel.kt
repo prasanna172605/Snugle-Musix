@@ -1,0 +1,1203 @@
+package com.snuggle.shared.viewmodels
+
+import androidx.compose.runtime.snapshotFlow
+import com.snuggle.shared.api.YouTubeRepository
+import com.snuggle.shared.auth.YouTubeSyncState
+import com.snuggle.shared.constants.AlbumFilter
+import com.snuggle.shared.db.MusicDatabase
+import com.snuggle.shared.db.entities.Album
+import com.snuggle.shared.db.entities.PlaylistEntity
+import com.snuggle.shared.db.entities.toSongItem
+import com.snuggle.shared.db.preserveKnownPlaylistEditability
+import com.snuggle.shared.db.refreshHistoryPlaylists
+import com.snuggle.shared.db.repairRemotePlaylistMembership
+import com.snuggle.shared.db.syncRemoteLibraryItems
+import com.snuggle.shared.db.syncRemotePlaylists
+import com.snuggle.shared.db.synchronizeUploadedSongs
+import com.snuggle.shared.db.withDatabaseTransaction
+import com.snuggle.shared.model.AlbumItem
+import com.snuggle.shared.model.ArtistItem
+import com.snuggle.shared.model.ArtistTiny
+import com.snuggle.shared.model.BrowseItem
+import com.snuggle.shared.model.EpisodeItem
+import com.snuggle.shared.model.PlaylistItem
+import com.snuggle.shared.model.PodcastItem
+import com.snuggle.shared.model.SongItem
+import com.snuggle.shared.model.YTItem
+import com.snuggle.shared.model.isPodcast
+import com.snuggle.shared.model.librarySearchKey
+import com.snuggle.shared.model.parseDisplayCount
+import com.snuggle.shared.network.isHttpTransportException
+import com.snuggle.shared.playlist.LibraryBookmarkMutations
+import com.snuggle.shared.playlist.LibraryBookmarkSnapshot
+import com.snuggle.shared.playlist.LibraryDeletionTracker
+import com.snuggle.shared.settings.Settings
+import com.snuggle.shared.state.GlobalYouTube
+import com.snuggle.shared.state.GlobalYouTubeRepository
+import com.snuggle.shared.state.PodcastLibrary
+import com.snuggle.shared.youtube.logging.YtLogger
+import com.snuggle.shared.youtube.playback.PlaybackNetworkStateStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+const val LIBRARY_REFRESH_TTL_MILLIS = 5 * 60 * 1000L
+const val LIBRARY_SEARCH_DEBOUNCE_MILLIS = 300L
+internal const val LIBRARY_SEARCH_PAGE_SIZE = 200
+
+internal enum class LocalLibraryCollection(
+    val tables: Set<String>,
+) {
+    PLAYLISTS(setOf("playlist", "playlist_song_map", "song", "album", "song_album_map", "cached_audio")),
+    SONGS(setOf("song", "artist", "song_artist_map", "album", "song_album_map", "format")),
+    EPISODES(setOf("song", "artist", "song_artist_map", "album", "song_album_map", "format")),
+    ARTISTS(setOf("artist", "song_artist_map", "song")),
+    ALBUMS(setOf("album", "album_artist_map", "artist", "song", "song_album_map", "playlist", "playlist_song_map", "cached_audio")),
+    PODCASTS(setOf("podcast")),
+}
+
+// A refresh makes ~100 requests; retry the whole sync quietly before reporting a blip as a failure.
+private val LIBRARY_SYNC_RETRY_DELAYS = listOf(5.seconds, 15.seconds, 45.seconds)
+private val OFFLINE_SYNC_RETRY_INTERVAL = 5.minutes
+
+fun shouldRefreshLibrary(
+    nowEpochMillis: Long,
+    lastRefreshEpochMillis: Long,
+): Boolean = lastRefreshEpochMillis <= 0L || nowEpochMillis - lastRefreshEpochMillis >= LIBRARY_REFRESH_TTL_MILLIS
+
+fun mergeLibraryItems(
+    local: List<YTItem>,
+    remote: List<YTItem>,
+    downloadedKeys: Set<String> = emptySet(),
+): List<YTItem> {
+    val localByKey = local.associateBy(::libraryItemKey)
+    return (remote + local)
+        .distinctBy(::libraryItemKey)
+        .map { item -> item.withLibraryMetadata(localByKey[libraryItemKey(item)]).withDownloadedState(downloadedKeys) }
+}
+
+private fun YTItem.withDownloadedState(downloadedKeys: Set<String>): YTItem =
+    when {
+        this is PlaylistItem && !isDownloaded && "playlist:${id.removePrefix("VL")}" in downloadedKeys -> copy(isDownloaded = true)
+        this is AlbumItem && !isDownloaded && "album:$id" in downloadedKeys -> copy(isDownloaded = true)
+        else -> this
+    }
+
+private fun YTItem.withLibraryMetadata(local: YTItem?): YTItem =
+    when {
+        this is SongItem && local is SongItem -> {
+            copy(
+                downloadedAt = local.downloadedAt,
+                libraryAddedAt = local.libraryAddedAt ?: libraryAddedAt,
+                libraryUpdatedAt = local.libraryUpdatedAt ?: libraryUpdatedAt,
+            )
+        }
+
+        this is ArtistItem && local is ArtistItem -> {
+            copy(
+                songCount = local.songCount ?: songCount,
+                playtime = local.playtime ?: playtime,
+                libraryAddedAt = local.libraryAddedAt,
+                libraryUpdatedAt = local.libraryUpdatedAt,
+            )
+        }
+
+        this is AlbumItem && local is AlbumItem -> {
+            copy(
+                artists = artists.ifEmpty { local.artists },
+                isDownloaded = local.isDownloaded,
+                songCount = local.songCount ?: songCount,
+                duration = local.duration ?: duration,
+                playtime = local.playtime ?: playtime,
+                libraryAddedAt = local.libraryAddedAt,
+                libraryUpdatedAt = local.libraryUpdatedAt,
+            )
+        }
+
+        this is PlaylistItem && local is PlaylistItem -> {
+            copy(
+                thumbnail = local.customThumbnail ?: thumbnail ?: local.thumbnail,
+                isLocal = local.isLocal,
+                artworkThumbnails = local.artworkThumbnails,
+                customThumbnail = local.customThumbnail,
+                isDownloaded = local.isDownloaded,
+                author = author ?: local.author,
+                songCount = local.songCount ?: songCount,
+                playtime = local.playtime ?: playtime,
+                libraryAddedAt = local.libraryAddedAt,
+                libraryUpdatedAt = local.libraryUpdatedAt,
+            )
+        }
+
+        this is PodcastItem && local is PodcastItem -> {
+            copy(
+                libraryAddedAt = local.libraryAddedAt,
+                libraryUpdatedAt = local.libraryUpdatedAt,
+            )
+        }
+
+        else -> {
+            this
+        }
+    }
+
+@OptIn(FlowPreview::class)
+class LibraryViewModel(
+    private val scope: CoroutineScope,
+    private val database: MusicDatabase? = null,
+    private val downloadedSongIds: Flow<Set<String>>? = null,
+    private val repository: YouTubeRepository = GlobalYouTubeRepository.instance,
+    private val downloadedSongDates: Flow<Map<String, Long>>? = null,
+    private val syncRetryDelays: List<Duration> = LIBRARY_SYNC_RETRY_DELAYS,
+) {
+    private val _uiState = MutableStateFlow(LibraryUiState(isLoading = database != null))
+    private var downloadedKeys: Set<String> = emptySet()
+    val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+    val presentation = LibraryPresentation()
+    private val localActive = MutableStateFlow(false)
+    private val localReloads = Channel<Unit>(Channel.CONFLATED)
+    private val pendingLocalCollections = MutableStateFlow<Set<LocalLibraryCollection>>(emptySet())
+    private var localItems = emptyMap<LocalLibraryCollection, List<YTItem>>()
+    private var localItemsAccountKey: String? = null
+
+    private fun requestLocalReload(collections: Set<LocalLibraryCollection> = LocalLibraryCollection.entries.toSet()) {
+        pendingLocalCollections.update { it + collections }
+        localReloads.trySend(Unit)
+    }
+
+    private var reconciliationFilter: LibraryReconciliationFilter? = null
+
+    private data class SearchRequest(
+        val query: String = "",
+        val descending: Boolean = false,
+        val revision: Long = 0L,
+    )
+
+    private val searchRequest = MutableStateFlow(SearchRequest())
+    private var loadedSearchRequest: SearchRequest? = null
+    private var searchPageJob: Job? = null
+    private val _contentSearchHasMore = MutableStateFlow(false)
+    val contentSearchHasMore = _contentSearchHasMore.asStateFlow()
+    private val _contentMatchedSongs = MutableStateFlow<List<SongItem>>(emptyList())
+    val contentMatchedSongs: StateFlow<List<SongItem>> = _contentMatchedSongs.asStateFlow()
+    private var hasRefreshedAfterHomeLoaded = false
+    private var refreshInProgress = false
+    private var countResolutionJob: Job? = null
+    private var syncRetryJob: Job? = null
+    private var pendingRefresh = false
+    private var refreshGeneration = 0L
+    private var playlistDeletionVersion = 0L
+    private var cachedRemoteItems: List<YTItem> = emptyList()
+    private var cachedRemoteAccountKey: String? = null
+    private var observedAccountKey = currentLibraryAccountKey()
+    private var cachedBookmarkSnapshot = LibraryBookmarkMutations.capture()
+
+    fun setActive(active: Boolean) {
+        localActive.value = active
+        if (!active) searchPageJob?.cancel()
+    }
+
+    fun setSearchQuery(query: String) {
+        updateSearchRequest(searchRequest.value.copy(query = query))
+    }
+
+    fun setSearchDescending(descending: Boolean) {
+        updateSearchRequest(searchRequest.value.copy(descending = descending))
+    }
+
+    private fun updateSearchRequest(request: SearchRequest) {
+        if (searchRequest.value == request) return
+        searchPageJob?.cancel()
+        loadedSearchRequest = null
+        _contentMatchedSongs.value = emptyList()
+        _contentSearchHasMore.value = false
+        searchRequest.value = request.copy(revision = request.revision + 1L)
+    }
+
+    // Desktop keeps download dates outside Room, so search pages need the same hydration as library rows.
+    private suspend fun List<SongItem>.withDownloadDates(): List<SongItem> {
+        val dates = downloadedSongDates?.first() ?: return this
+        return map { it.copy(downloadedAt = dates[it.id]) }
+    }
+
+    fun loadMoreContentMatches() {
+        val request = loadedSearchRequest ?: return
+        if (!localActive.value || !_contentSearchHasMore.value || searchPageJob?.isActive == true) return
+        searchPageJob =
+            scope.launch {
+                val page =
+                    database
+                        ?.let {
+                            contentMatchedSongs(
+                                it,
+                                request.query,
+                                offset = _contentMatchedSongs.value.size,
+                                descending = request.descending,
+                            )
+                        }.orEmpty()
+                        .withDownloadDates()
+                if (loadedSearchRequest == request && searchRequest.value == request) {
+                    _contentMatchedSongs.value += page
+                    _contentSearchHasMore.value = page.size == LIBRARY_SEARCH_PAGE_SIZE
+                }
+            }
+    }
+
+    fun onItemDeleted(item: YTItem) {
+        if (item is PlaylistItem) {
+            onPlaylistDeleted(item.id)
+            return
+        }
+        val key = libraryItemKey(item)
+        cachedRemoteItems = cachedRemoteItems.filterNot { libraryItemKey(it) == key }
+        _uiState.update { current ->
+            current.copy(
+                items = current.items.filterNot { libraryItemKey(it) == key },
+                albums = current.albums.filterNot { libraryItemKey(it) == key },
+            )
+        }
+    }
+
+    fun onPlaylistDeleted(id: String) {
+        playlistDeletionVersion++
+        val normalizedId = id.removePrefix("VL")
+        cachedRemoteItems =
+            cachedRemoteItems.filterNot {
+                it is PlaylistItem && it.id.removePrefix("VL") == normalizedId
+            }
+        _uiState.update { current ->
+            current.copy(
+                items =
+                    current.items.filterNot {
+                        it is PlaylistItem && it.id.removePrefix("VL") == normalizedId
+                    },
+            )
+        }
+    }
+
+    init {
+        scope.launch {
+            localActive.collectLatest { active ->
+                if (active) observeLocal()
+            }
+        }
+        scope.launch {
+            val accountKey = currentLibraryAccountKey()
+            val cachedAccount = Settings.shared.lastLibraryRefreshAccount
+            val accountChanged = cachedAccount.isNotBlank() && cachedAccount != accountKey
+            if (accountChanged) {
+                LibraryDeletionTracker.clear()
+                cachedRemoteItems = emptyList()
+                Settings.shared.lastLibraryRefreshEpoch = 0L
+                _uiState.update { it.copy(isLoading = true, items = emptyList()) }
+            }
+            if (cachedAccount.isBlank()) Settings.shared.lastLibraryRefreshAccount = accountKey
+            var initialSession = true
+            GlobalYouTube.innerTube.sessionFlow
+                .map { it.delegatedSessionId }
+                .distinctUntilChanged()
+                .collect { pageId ->
+                    refresh(force = !initialSession || accountChanged || pageId != null)
+                    initialSession = false
+                }
+        }
+    }
+
+    private suspend fun observeLocal() =
+        coroutineScope {
+            launch {
+                localReloads.receiveAsFlow().debounce(100.milliseconds).collect {
+                    loadLocal(pendingLocalCollections.getAndUpdate { emptySet() })
+                }
+            }
+            launch {
+                PodcastLibrary.libraryChanges.collect {
+                    requestLocalReload(setOf(LocalLibraryCollection.PODCASTS, LocalLibraryCollection.EPISODES))
+                }
+            }
+            launch {
+                val db = database ?: return@launch
+                db.invalidationTracker
+                    .createFlow(
+                        *LocalLibraryCollection.entries
+                            .flatMap { it.tables }
+                            .distinct()
+                            .toTypedArray(),
+                    ).collect { tables ->
+                        requestLocalReload(
+                            LocalLibraryCollection.entries.filterTo(mutableSetOf()) { collection ->
+                                collection.tables.any { it in tables }
+                            },
+                        )
+                    }
+            }
+            launch {
+                downloadedSongIds?.distinctUntilChanged()?.collect {
+                    requestLocalReload(setOf(LocalLibraryCollection.PLAYLISTS, LocalLibraryCollection.ALBUMS))
+                }
+            }
+            launch {
+                downloadedSongDates?.distinctUntilChanged()?.collect {
+                    requestLocalReload(setOf(LocalLibraryCollection.SONGS))
+                }
+            }
+            launch {
+                snapshotFlow { Settings.shared.historyPlaylistsEnabled }
+                    .drop(1)
+                    .collect { requestLocalReload(setOf(LocalLibraryCollection.PLAYLISTS)) }
+            }
+            launch {
+                snapshotFlow { Settings.shared.albumFilter }
+                    .drop(1)
+                    .collect { localReloads.trySend(Unit) }
+            }
+            launch {
+                searchRequest
+                    .debounce(LIBRARY_SEARCH_DEBOUNCE_MILLIS.milliseconds)
+                    .distinctUntilChanged()
+                    .collectLatest { request ->
+                        val page =
+                            database
+                                ?.let {
+                                    contentMatchedSongs(
+                                        it,
+                                        request.query,
+                                        descending = request.descending,
+                                    )
+                                }.orEmpty()
+                                .withDownloadDates()
+                        if (searchRequest.value == request) {
+                            loadedSearchRequest = request
+                            _contentMatchedSongs.value = page
+                            _contentSearchHasMore.value = page.size == LIBRARY_SEARCH_PAGE_SIZE
+                        }
+                    }
+            }
+            requestLocalReload()
+        }
+
+    fun refresh(force: Boolean = true) = refresh(force, retryAttempt = 0)
+
+    private fun refresh(
+        force: Boolean,
+        retryAttempt: Int,
+    ) {
+        syncRetryJob?.cancel()
+        syncRetryJob = null
+        val accountKey = currentLibraryAccountKey()
+        val accountChanged =
+            observedAccountKey != accountKey ||
+                Settings.shared.lastLibraryRefreshAccount.let { it.isNotBlank() && it != accountKey }
+        if (accountChanged) {
+            observedAccountKey = accountKey
+            cachedRemoteItems = emptyList()
+            cachedRemoteAccountKey = null
+            reconciliationFilter = null
+            LibraryDeletionTracker.clear()
+            Settings.shared.lastLibraryRefreshEpoch = 0L
+            _uiState.update { it.copy(items = emptyList(), albums = emptyList(), isLoading = true) }
+        }
+        if (refreshInProgress) {
+            if (accountChanged) {
+                _uiState.update { it.copy(items = emptyList(), albums = emptyList(), isLoading = true, isRefreshing = false) }
+            }
+            if (force || accountChanged) pendingRefresh = true
+            return
+        }
+        if (!force && !accountChanged &&
+            !shouldRefreshLibrary(Clock.System.now().toEpochMilliseconds(), Settings.shared.lastLibraryRefreshEpoch)
+        ) {
+            return
+        }
+        refreshInProgress = true
+        val generation = ++refreshGeneration
+        // Installing a brand page keeps the account key, so results fetched before it must also match the page.
+        val pageId = currentLibraryPageId()
+
+        fun isCurrentRefresh() =
+            generation == refreshGeneration && currentLibraryAccountKey() == accountKey && currentLibraryPageId() == pageId
+        countResolutionJob?.cancel()
+        val deletionVersion = playlistDeletionVersion
+        val scanStartedAt = Clock.System.now().toEpochMilliseconds()
+        val bookmarkSnapshot = LibraryBookmarkMutations.capture()
+        scope.launch {
+            _uiState.update { it.copy(isLoading = it.items.isEmpty(), isRefreshing = it.items.isNotEmpty(), error = false) }
+            try {
+                val canReconcile = repository.canManagePlaylists()
+                val musicResult = repository.getCompleteLibraryItemsResult(force = force)
+                val (podcastsResult, episodesResult) =
+                    if (canReconcile) {
+                        loadPodcastLibrary(repository, canReconcile = true)
+                    } else {
+                        Result.success(emptyList<PodcastItem>()) to Result.success(emptyList<EpisodeItem>())
+                    }
+                if (musicResult.items.isEmpty() && musicResult.uploadedSongs == null && podcastsResult.isFailure &&
+                    episodesResult.isFailure
+                ) {
+                    throw podcastsResult.exceptionOrNull() ?: episodesResult.exceptionOrNull()
+                        ?: IllegalStateException("Library refresh failed")
+                }
+                val podcasts = podcastsResult.getOrDefault(emptyList())
+                val episodes = episodesResult.getOrDefault(emptyList())
+                if (!isCurrentRefresh()) {
+                    pendingRefresh = true
+                    return@launch
+                }
+                val musicItems =
+                    database?.preserveKnownPlaylistEditability(
+                        musicResult.items,
+                        musicResult.unresolvedPlaylistEditabilityIds,
+                    ) ?: musicResult.items
+                val remote =
+                    (musicItems + podcasts + episodes)
+                        .let(LibraryDeletionTracker::filterDeleted)
+                        .distinctBy(::libraryItemKey)
+                if (!isCurrentRefresh()) {
+                    pendingRefresh = true
+                    return@launch
+                }
+                val completeRefresh = musicResult.complete && podcastsResult.isSuccess && episodesResult.isSuccess
+                if (canReconcile && completeRefresh) {
+                    val allRemoteKeys = (musicItems + podcasts + episodes).mapTo(mutableSetOf(), ::libraryItemKey)
+                    LibraryDeletionTracker.reconcile(allRemoteKeys)
+                }
+                database?.let {
+                    synchronizeRemote(
+                        it,
+                        remote,
+                        podcasts,
+                        episodes,
+                        reconcile = canReconcile && completeRefresh,
+                        uploadedSongs = musicResult.uploadedSongs.takeIf { canReconcile },
+                        bookmarkSnapshot = bookmarkSnapshot,
+                    )
+                }
+                if (!isCurrentRefresh()) {
+                    pendingRefresh = true
+                    return@launch
+                }
+                val hydratedRemote = database?.let { hydrateSongLibraryTimestamps(it, remote) } ?: remote
+                if (deletionVersion != playlistDeletionVersion || !isCurrentRefresh()) {
+                    pendingRefresh = true
+                    return@launch
+                }
+                cachedRemoteItems =
+                    (if (completeRefresh) hydratedRemote else mergeLibraryItems(cachedRemoteItems, hydratedRemote))
+                        .let(LibraryDeletionTracker::filterDeleted)
+                cachedRemoteAccountKey = accountKey
+                cachedBookmarkSnapshot = bookmarkSnapshot
+                if (canReconcile && completeRefresh) {
+                    val trackedKeys =
+                        runCatching {
+                            Json.decodeFromString<Set<String>>(Settings.shared.lastRemoteLibraryItemKeysJson)
+                        }.getOrDefault(emptySet())
+                    reconciliationFilter =
+                        LibraryReconciliationFilter(
+                            accountKey,
+                            trackedKeys,
+                            remote.mapTo(mutableSetOf(), ::libraryItemKey),
+                            scanStartedAt,
+                            bookmarkSnapshot,
+                        )
+                }
+                YtLogger.w(
+                    "LibrarySync",
+                    "Refresh complete=$completeRefresh music=${musicResult.items.size} " +
+                        "musicComplete=${musicResult.complete} podcastsOk=${podcastsResult.isSuccess} " +
+                        "episodesOk=${episodesResult.isSuccess}" +
+                        listOfNotNull(podcastsResult.exceptionOrNull(), episodesResult.exceptionOrNull())
+                            .joinToString("") { " error=${it::class.simpleName}: ${it.message}" },
+                )
+                if (completeRefresh) {
+                    _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = false) }
+                    Settings.shared.lastLibraryRefreshEpoch = Clock.System.now().toEpochMilliseconds()
+                    Settings.shared.lastLibraryRefreshAccount = accountKey
+                    YouTubeSyncState.succeeded("library")
+                } else {
+                    val networkFailure =
+                        listOfNotNull(
+                            podcastsResult.exceptionOrNull(),
+                            episodesResult.exceptionOrNull(),
+                        ).any { it.isHttpTransportException() }
+                    onRefreshFailed(accountKey, retryAttempt, networkFailure)
+                }
+                requestLocalReload()
+                countResolutionJob =
+                    scope.launch {
+                        try {
+                            repository.resolveMissingPlaylistCounts(musicItems) { resolved ->
+                                if (!isCurrentRefresh()) {
+                                    return@resolveMissingPlaylistCounts
+                                }
+
+                                database?.let { db ->
+                                    val count = parseDisplayCount(resolved.songCount) ?: return@let
+                                    db.withDatabaseTransaction {
+                                        val existing = db.dao().findPlaylistEntity(resolved.id) ?: return@withDatabaseTransaction
+                                        if (isCurrentRefresh() && !LibraryDeletionTracker.isDeleted(resolved)) {
+                                            db.dao().update(existing.copy(remoteSongCount = count))
+                                        }
+                                    }
+                                }
+                                if (!isCurrentRefresh()) {
+                                    return@resolveMissingPlaylistCounts
+                                }
+
+                                fun YTItem.withResolvedCount(): YTItem =
+                                    if (this is PlaylistItem && libraryItemKey(this) == libraryItemKey(resolved)) {
+                                        copy(
+                                            songCount = resolved.songCount?.takeIf { parseDisplayCount(it) != null } ?: songCount,
+                                            author = author ?: resolved.author,
+                                        )
+                                    } else {
+                                        this
+                                    }
+                                cachedRemoteItems = cachedRemoteItems.map { it.withResolvedCount() }
+                                _uiState.update { current -> current.copy(items = current.items.map { it.withResolvedCount() }) }
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                        }
+                        database?.let { db ->
+                            val hasDownloads =
+                                downloadedSongIds?.first()?.isNotEmpty()
+                                    ?: db
+                                        .dao()
+                                        .cachedAudioIdsByKind("DOWNLOAD")
+                                        .first()
+                                        .isNotEmpty()
+                            if (hasDownloads) {
+                                db.repairRemotePlaylistMembership(repository, musicItems.filterIsInstance<PlaylistItem>()) {
+                                    isCurrentRefresh()
+                                }
+                            }
+                        }
+                    }
+            } catch (e: CancellationException) {
+                if (generation == refreshGeneration) _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
+                throw e
+            } catch (e: Exception) {
+                if (isCurrentRefresh()) {
+                    YtLogger.e("LibrarySync", "Refresh failed type=${e::class.simpleName}")
+                    onRefreshFailed(accountKey, retryAttempt, e.isHttpTransportException())
+                }
+            } finally {
+                refreshInProgress = false
+                if (pendingRefresh || currentLibraryAccountKey() != accountKey || currentLibraryPageId() != pageId) {
+                    pendingRefresh = false
+                    refresh(force = true)
+                }
+            }
+        }
+    }
+
+    private fun onRefreshFailed(
+        accountKey: String,
+        retryAttempt: Int,
+        networkFailure: Boolean,
+    ) {
+        val retryDelay = syncRetryDelays.getOrNull(retryAttempt)
+        // Without a connection the library is not out of sync, so wait for the network instead of reporting a failure.
+        val offline = networkFailure || !PlaybackNetworkStateStore.current.connected
+        _uiState.update {
+            it.copy(
+                isLoading = retryDelay != null && it.items.isEmpty(),
+                isRefreshing = false,
+                error = retryDelay == null && (!offline || it.items.isEmpty()),
+            )
+        }
+        if (retryDelay == null && offline) {
+            val failedNetwork = PlaybackNetworkStateStore.current
+            syncRetryJob =
+                scope.launch {
+                    withTimeoutOrNull(OFFLINE_SYNC_RETRY_INTERVAL) {
+                        PlaybackNetworkStateStore.state.first { it.connected && it != failedNetwork }
+                    }
+                    syncRetryJob = null
+                    if (currentLibraryAccountKey() == accountKey) refresh(force = true)
+                }
+            return
+        }
+        if (retryDelay == null) {
+            YouTubeSyncState.failed("library") { if (currentLibraryAccountKey() == accountKey) refresh(force = true) }
+            return
+        }
+        syncRetryJob =
+            scope.launch {
+                delay(retryDelay)
+                syncRetryJob = null
+                if (currentLibraryAccountKey() == accountKey) refresh(force = true, retryAttempt = retryAttempt + 1)
+            }
+    }
+
+    fun refreshAfterHomeLoaded() {
+        if (!hasRefreshedAfterHomeLoaded) {
+            hasRefreshedAfterHomeLoaded = true
+            refresh(force = false)
+        }
+    }
+
+    internal fun publishRefreshedItems(
+        items: List<YTItem>,
+        deletionVersion: Long,
+        albums: List<AlbumItem>? = null,
+    ): Boolean {
+        if (deletionVersion != playlistDeletionVersion) return false
+        _uiState.update {
+            it.copy(
+                items = LibraryDeletionTracker.filterDeleted(items),
+                albums = albums?.let(LibraryDeletionTracker::filterDeleted)?.filterIsInstance<AlbumItem>() ?: it.albums,
+                isLoading = false,
+            )
+        }
+        return true
+    }
+
+    private suspend fun loadLocal(requested: Set<LocalLibraryCollection>) {
+        val deletionVersion = playlistDeletionVersion
+        val accountKey = currentLibraryAccountKey()
+        // Some collections depend on the account, so a partial reload must not keep another account's cache.
+        val collections = if (accountKey == localItemsAccountKey) requested else LocalLibraryCollection.entries.toSet()
+        val localReadSnapshot = LibraryBookmarkMutations.capture()
+        val loaded = database?.let { loadLocalItemsWithHistory(it, collections) }.orEmpty()
+        if (deletionVersion != playlistDeletionVersion || currentLibraryAccountKey() != accountKey) {
+            // The discarded read consumed these requests; queue them again so the cached collections do not stay stale.
+            requestLocalReload(collections)
+            return
+        }
+        val grouped =
+            loaded.groupBy { item ->
+                when (item) {
+                    is PlaylistItem -> LocalLibraryCollection.PLAYLISTS
+                    is SongItem -> LocalLibraryCollection.SONGS
+                    is EpisodeItem -> LocalLibraryCollection.EPISODES
+                    is ArtistItem -> LocalLibraryCollection.ARTISTS
+                    is AlbumItem -> LocalLibraryCollection.ALBUMS
+                    is PodcastItem -> LocalLibraryCollection.PODCASTS
+                    else -> error("Unexpected local library item")
+                }
+            }
+        localItems = localItems + collections.associateWith { grouped[it].orEmpty() }
+        localItemsAccountKey = accountKey
+        val loadedLocal = LocalLibraryCollection.entries.flatMap { localItems[it].orEmpty() }.let(LibraryDeletionTracker::filterDeleted)
+        val accountRemoteItems =
+            LibraryBookmarkMutations.filterRemoved(
+                cachedRemoteItems.takeIf { cachedRemoteAccountKey == accountKey }.orEmpty(),
+                cachedBookmarkSnapshot,
+            )
+        val currentLocal = LibraryBookmarkMutations.filterRemoved(loadedLocal, localReadSnapshot)
+        val local = reconciliationFilter?.filter(currentLocal, accountKey) ?: currentLocal
+        val localKeys = local.mapTo(mutableSetOf(), ::libraryItemKey)
+        val remote =
+            accountRemoteItems.filterNot {
+                database != null && it is SongItem && it.isUploaded && libraryItemKey(
+                    it,
+                ) !in localKeys
+            }
+        val items =
+            if (accountRemoteItems.isNotEmpty()) {
+                mergeLibraryItems(local, remote.let(LibraryDeletionTracker::filterDeleted), downloadedKeys)
+            } else {
+                local
+            }
+        val albums = database?.let { loadAlbumPageItems(it, items) }.orEmpty()
+        if (deletionVersion != playlistDeletionVersion || currentLibraryAccountKey() != accountKey) return
+        publishRefreshedItems(items, deletionVersion, albums)
+    }
+
+    // The unfiltered Library keeps signed-out saved albums, so the Albums page selects its own list.
+    private suspend fun loadAlbumPageItems(
+        database: MusicDatabase,
+        items: List<YTItem>,
+    ): List<AlbumItem> =
+        withContext(Dispatchers.Default) {
+            val dao = database.dao()
+            when (Settings.shared.albumFilter) {
+                AlbumFilter.LIKED -> {
+                    val albums = items.filterIsInstance<AlbumItem>()
+                    if (repository.canManagePlaylists()) {
+                        albums
+                    } else {
+                        val likedIds = dao.albumsLikedByCreateDateAsc().first().mapTo(mutableSetOf()) { it.album.id }
+                        albums.filter { it.id in likedIds }
+                    }
+                }
+
+                AlbumFilter.LIBRARY -> {
+                    // Built from the reconciled songs because saved songs often have no stored album row.
+                    val songsByAlbum =
+                        items
+                            .filterIsInstance<SongItem>()
+                            .filterNot { it.isPodcast }
+                            .mapNotNull { song ->
+                                song.album
+                                    ?.id
+                                    ?.takeIf(String::isNotBlank)
+                                    ?.let { it to song }
+                            }.groupBy({ it.first }, { it.second })
+                    val stored = dao.albumsByCreateDateAsc().first().associateBy { it.album.id }
+                    val savedAlbums =
+                        songsByAlbum.mapNotNull { (id, songs) -> stored[id]?.toLibraryAlbumItem() ?: songs.toSongAlbumItem(id) }
+                    val legacyAlbums =
+                        stored.values
+                            .filter { it.album.inLibrary != null && it.album.id !in songsByAlbum }
+                            .map { it.toLibraryAlbumItem() }
+                    savedAlbums + legacyAlbums
+                }
+            }
+        }
+
+    private suspend fun loadLocalItemsWithHistory(
+        database: MusicDatabase,
+        collections: Set<LocalLibraryCollection>,
+    ): List<YTItem> =
+        withContext(Dispatchers.Default) {
+            if (LocalLibraryCollection.PLAYLISTS in collections) database.refreshHistoryPlaylists()
+            loadLocalItems(database, collections)
+        }
+
+    internal suspend fun loadLocalItems(
+        database: MusicDatabase,
+        collections: Set<LocalLibraryCollection> = LocalLibraryCollection.entries.toSet(),
+    ): List<YTItem> {
+        val dao = database.dao()
+        if (LocalLibraryCollection.PLAYLISTS in collections || LocalLibraryCollection.ALBUMS in collections) {
+            downloadedKeys =
+                (
+                    downloadedSongIds?.first()?.let { dao.downloadedCollectionKeys(it.toList()) }
+                        ?: dao.downloadedCollectionKeys()
+                ).first().toSet()
+        }
+        val playlists =
+            if (LocalLibraryCollection.PLAYLISTS in collections) {
+                val autoPlaylistIds =
+                    buildSet {
+                        add(PlaylistEntity.LIKED_PLAYLIST_ID)
+                        add(PlaylistEntity.DOWNLOADED_PLAYLIST_ID)
+                        if (!Settings.shared.historyPlaylistsEnabled) {
+                            add(PlaylistEntity.WEEKLY_MOST_PLAYLIST_ID)
+                            add(PlaylistEntity.MONTHLY_MOST_PLAYLIST_ID)
+                        }
+                    }
+                val playlistEntities =
+                    dao
+                        .allPlaylists()
+                        .first()
+                        .filter { entity ->
+                            entity.id !in autoPlaylistIds && (entity.bookmarkedAt != null || entity.isLocal)
+                        }
+                val playlistStats =
+                    playlistEntities
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { dao.playlistLibraryStats(it.map(PlaylistEntity::id)) }
+                        .orEmpty()
+                        .associateBy { it.playlistId }
+                val previews =
+                    playlistEntities
+                        .filter { it.isLocal || it.browseId == null }
+                        .map { it.id }
+                        .let { dao.playlistPreviewThumbnails(it) }
+                        .groupBy({ it.playlistId }, { it.thumbnailUrl })
+                playlistEntities.map { entity ->
+                    val stats = playlistStats[entity.id]
+                    PlaylistItem(
+                        id = entity.browseId ?: entity.id,
+                        isDownloaded = "playlist:${entity.browseId ?: entity.id}" in downloadedKeys,
+                        title = entity.name,
+                        thumbnail = entity.customThumbnailUrl ?: entity.thumbnailUrl,
+                        songCount =
+                            if (entity.isLocal || entity.browseId == null) {
+                                stats?.songCount?.toString()
+                            } else {
+                                (
+                                    entity.remoteSongCount?.takeIf { it > 0 }
+                                        ?: stats?.songCount?.takeIf { it > 0 }
+                                        ?: entity.remoteSongCount
+                                )?.toString()
+                            },
+                        playtime = stats?.playtime,
+                        libraryAddedAt = (entity.bookmarkedAt ?: entity.createdAt).toEpochMilliseconds(),
+                        libraryUpdatedAt = entity.lastUpdateTime.toEpochMilliseconds(),
+                        playEndpointParams = entity.playEndpointParams,
+                        radioEndpointParams = entity.radioEndpointParams,
+                        isEditable = entity.isEditable,
+                        description = entity.description,
+                        isLocal = entity.isLocal || entity.browseId == null,
+                        artworkThumbnails =
+                            previews[entity.id].orEmpty(),
+                        customThumbnail = entity.customThumbnailUrl,
+                    )
+                }
+            } else {
+                emptyList()
+            }
+        val songs =
+            if (LocalLibraryCollection.SONGS in collections) {
+                val downloadDates = downloadedSongDates?.first()
+                dao.songsByCreateDateAsc().first().filterNot { it.song.isEpisode }.map { song ->
+                    val item = song.toSongItem()
+                    item.copy(
+                        downloadedAt = if (downloadDates != null) downloadDates[song.id] else item.downloadedAt,
+                        libraryAddedAt = song.song.inLibrary.toEpochMilliseconds(),
+                        libraryUpdatedAt = song.song.inLibrary.toEpochMilliseconds(),
+                    )
+                }
+            } else {
+                emptyList()
+            }
+        val episodes =
+            if (LocalLibraryCollection.EPISODES in collections) {
+                dao.savedPodcastEpisodesByCreateDateAsc().first().asReversed().map { song ->
+                    EpisodeItem(
+                        id = song.song.id,
+                        title = song.song.title,
+                        thumbnail = song.song.thumbnailUrl,
+                        author = song.orderedArtists.firstOrNull()?.let { ArtistTiny(it.id, it.name, it.thumbnailUrl) },
+                        duration =
+                            song.song.duration
+                                .takeIf { it > 0 }
+                                ?.toLong(),
+                        podcastId = song.song.albumId,
+                        saved = true,
+                        libraryAddedAt = song.song.inLibrary.toEpochMilliseconds(),
+                        libraryUpdatedAt = song.song.inLibrary.toEpochMilliseconds(),
+                    )
+                }
+            } else {
+                emptyList()
+            }
+        val artists =
+            if (LocalLibraryCollection.ARTISTS in collections) {
+                dao.artistsBookmarkedByCreateDateAsc().first().map {
+                    ArtistItem(
+                        id = it.artist.id,
+                        title = it.artist.name,
+                        channelId = it.artist.channelId,
+                        thumbnail = it.artist.thumbnailUrl,
+                        isSubscribed = true,
+                        songCount = it.songCount,
+                        playtime = it.timeListened,
+                        libraryAddedAt = it.artist.bookmarkedAt.toEpochMilliseconds(),
+                        libraryUpdatedAt = it.artist.lastUpdateTime.toEpochMilliseconds(),
+                    )
+                }
+            } else {
+                emptyList()
+            }
+        val albums =
+            if (LocalLibraryCollection.ALBUMS in collections) {
+                dao.albumsLikedByCreateDateAsc(includeSaved = !repository.canManagePlaylists()).first().map { it.toLibraryAlbumItem() }
+            } else {
+                emptyList()
+            }
+        val podcasts =
+            if (LocalLibraryCollection.PODCASTS in collections) {
+                dao.subscribedPodcasts().first().map {
+                    PodcastItem(
+                        it.id,
+                        it.title,
+                        it.thumbnailUrl,
+                        author = it.author,
+                        channelId = it.channelId,
+                        libraryAddedAt = it.bookmarkedAt.toEpochMilliseconds(),
+                        libraryUpdatedAt = it.lastUpdateTime.toEpochMilliseconds(),
+                    )
+                }
+            } else {
+                emptyList()
+            }
+        return (playlists + songs + episodes + artists + albums + podcasts).distinctBy(::libraryItemKey)
+    }
+
+    private fun List<SongItem>.toSongAlbumItem(id: String): AlbumItem? {
+        val first = minBy { it.libraryAddedAt ?: Long.MAX_VALUE }
+        val title = first.album?.name?.takeIf(String::isNotBlank) ?: return null
+        return AlbumItem(
+            id = id,
+            isDownloaded = "album:$id" in downloadedKeys,
+            title = title,
+            thumbnail = first.thumbnail,
+            artists = first.artists,
+            year = first.year?.toString(),
+            isExplicit = any { it.isExplicit },
+            libraryAddedAt = mapNotNull { it.libraryAddedAt }.minOrNull(),
+            libraryUpdatedAt = mapNotNull { it.libraryUpdatedAt }.maxOrNull(),
+        )
+    }
+
+    private fun Album.toLibraryAlbumItem() =
+        AlbumItem(
+            id = album.id,
+            isDownloaded = "album:${album.id}" in downloadedKeys,
+            title = album.title,
+            thumbnail = album.thumbnailUrl,
+            artists =
+                artists.map { artist ->
+                    ArtistTiny(artist.id.takeUnless { artist.isLocal }, artist.name, artist.thumbnailUrl)
+                },
+            year = album.year?.toString(),
+            playlistId = album.playlistId,
+            isExplicit = album.explicit,
+            songCount = album.songCount.takeIf { count -> count > 0 },
+            duration =
+                album.duration
+                    .takeIf { duration -> duration > 0 }
+                    ?.toLong(),
+            playtime = timeListened,
+            libraryAddedAt = libraryAddedAt.toEpochMilliseconds(),
+            libraryUpdatedAt = album.lastUpdateTime.toEpochMilliseconds(),
+        )
+
+    internal suspend fun synchronizeRemote(
+        database: MusicDatabase,
+        items: List<YTItem>,
+        podcasts: List<PodcastItem>,
+        episodes: List<EpisodeItem>,
+        reconcile: Boolean,
+        uploadedSongs: List<SongItem>? = null,
+        bookmarkSnapshot: LibraryBookmarkSnapshot = LibraryBookmarkMutations.capture(),
+    ): Unit =
+        LibraryBookmarkMutations.withLock {
+            val current = LibraryBookmarkMutations.capture()
+            if (current.accountKey != bookmarkSnapshot.accountKey || current.session != bookmarkSnapshot.session) {
+                throw CancellationException("YouTube session changed")
+            }
+            val newerChoices = LibraryBookmarkMutations.newerChoices(bookmarkSnapshot)
+            val dao = database.dao()
+            val now = Clock.System.now().toLocalDateTime(TimeZone.UTC)
+            PodcastLibrary.synchronize(database, podcasts, episodes)
+            database.syncRemotePlaylists(items.filterIsInstance<PlaylistItem>(), newerChoices.keys)
+            database.syncRemoteLibraryItems(items, now, newerChoices.keys)
+            uploadedSongs?.let { database.synchronizeUploadedSongs(it) }
+            if (reconcile) {
+                val librarySongs = dao.songsByCreateDateAsc().first()
+                val uploadedKeys = librarySongs.filter { it.song.isUploaded && !it.song.isLocal }.map { "song:${it.song.id}" }
+                val previousRemoteKeys =
+                    runCatching {
+                        Json.decodeFromString<Set<String>>(Settings.shared.lastRemoteLibraryItemKeysJson)
+                    }.getOrDefault(emptySet()) + uploadedKeys
+                val previousPendingRemovals =
+                    runCatching {
+                        Json.decodeFromString<Set<String>>(Settings.shared.pendingRemoteLibraryRemovalKeysJson)
+                    }.getOrDefault(emptySet())
+                val currentRemoteKeys =
+                    items.mapTo(mutableSetOf(), ::libraryItemKey).apply {
+                        removeAll(newerChoices.filterValues { !it }.keys)
+                        addAll(newerChoices.filterValues { it }.keys)
+                    }
+                val absentRemoteKeys = previousRemoteKeys - currentRemoteKeys
+                val confirmedRemovals = absentRemoteKeys intersect previousPendingRemovals
+                val remotePlaylistIds = items.filterIsInstance<PlaylistItem>().mapTo(mutableSetOf()) { it.id.removePrefix("VL") }
+                dao.allPlaylists().first().forEach { playlist ->
+                    val remoteId = playlist.browseId?.removePrefix("VL")
+                    if (!playlist.isLocal && playlist.bookmarkedAt != null && remoteId != null &&
+                        remoteId !in remotePlaylistIds && "playlist:$remoteId" !in newerChoices
+                    ) {
+                        dao.update(playlist.copy(bookmarkedAt = null))
+                    }
+                }
+
+                val remoteSongIds = items.filterIsInstance<SongItem>().mapTo(mutableSetOf()) { it.id }
+                remoteSongIds += episodes.map { it.id }
+                librarySongs.forEach { song ->
+                    val key = if (song.song.isEpisode) "episode:${song.song.id}" else "song:${song.song.id}"
+                    if (!song.song.isLocal && key in confirmedRemovals && song.song.id !in remoteSongIds) {
+                        dao.inLibrary(song.song.id, null)
+                    }
+                }
+
+                val remoteArtistIds = items.filterIsInstance<ArtistItem>().mapTo(mutableSetOf()) { it.id }
+                dao.artistsBookmarkedByCreateDateAsc().first().forEach { artist ->
+                    if (!artist.artist.isLocal && "artist:${artist.artist.id}" in confirmedRemovals &&
+                        artist.artist.id !in remoteArtistIds
+                    ) {
+                        dao.upsert(artist.artist.copy(bookmarkedAt = null))
+                    }
+                }
+
+                val remoteAlbumIds = items.filterIsInstance<AlbumItem>().mapTo(mutableSetOf()) { it.id }
+                dao.albumsLikedByCreateDateAsc().first().forEach { album ->
+                    if (!album.album.isLocal && "album:${album.album.id}" in confirmedRemovals &&
+                        album.album.id !in remoteAlbumIds &&
+                        "album:${album.album.id}" !in newerChoices
+                    ) {
+                        dao.upsert(album.album.copy(bookmarkedAt = null))
+                    }
+                }
+
+                val remotePodcastIds = podcasts.mapTo(mutableSetOf()) { it.id }
+                dao.subscribedPodcasts().first().forEach { podcast ->
+                    if ("podcast:${podcast.id}" in confirmedRemovals && podcast.id !in remotePodcastIds) {
+                        dao.upsert(podcast.copy(bookmarkedAt = null))
+                    }
+                }
+                Settings.shared.lastRemoteLibraryItemKeysJson =
+                    Json.encodeToString((previousRemoteKeys - confirmedRemovals) + currentRemoteKeys)
+                Settings.shared.pendingRemoteLibraryRemovalKeysJson = Json.encodeToString(absentRemoteKeys - confirmedRemovals)
+            }
+        }
+
+    data class LibraryUiState(
+        val items: List<YTItem> = emptyList(),
+        val albums: List<AlbumItem> = emptyList(),
+        val isLoading: Boolean = false,
+        val isRefreshing: Boolean = false,
+        val error: Boolean = false,
+    )
+}
+
+internal suspend fun loadPodcastLibrary(
+    repository: YouTubeRepository,
+    canReconcile: Boolean,
+): Pair<Result<List<PodcastItem>>, Result<List<EpisodeItem>>> =
+    coroutineScope {
+        val podcasts =
+            async {
+                try {
+                    Result.success(if (canReconcile) repository.getLibraryPodcastsForSync() else repository.getLibraryPodcasts())
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+            }
+        val episodes =
+            async {
+                try {
+                    Result.success(if (canReconcile) repository.getSavedEpisodesForSync() else repository.getSavedEpisodes())
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+            }
+        podcasts.await() to episodes.await()
+    }
+
+internal fun libraryAccountKey(
+    dataSyncId: String,
+    accountEmail: String,
+    authUser: String,
+): String = "${dataSyncId.ifBlank { accountEmail.ifBlank { "signed-out" } }}|$authUser"
+
+internal fun currentLibraryAccountKey(): String =
+    libraryAccountKey(
+        Settings.shared.dataSyncId,
+        Settings.shared.accountEmail,
+        Settings.shared.innerTubeAuthUser,
+    )
+
+private fun currentLibraryPageId(): String? = GlobalYouTube.innerTube.sessionSnapshot().delegatedSessionId
+
+internal class LibraryReconciliationFilter(
+    private val accountKey: String,
+    private val trackedRemoteKeys: Set<String>,
+    private val currentRemoteKeys: Set<String>,
+    private val scanStartedAt: Long,
+    private val bookmarkSnapshot: LibraryBookmarkSnapshot = LibraryBookmarkMutations.capture(),
+) {
+    fun filter(
+        local: List<YTItem>,
+        currentAccountKey: String,
+    ): List<YTItem> {
+        if (accountKey != currentAccountKey) return local
+        val newerChoices = LibraryBookmarkMutations.newerChoices(bookmarkSnapshot)
+        return local.filter { item ->
+            val key = libraryItemKey(item)
+            newerChoices[key]
+                ?: (key !in trackedRemoteKeys || key in currentRemoteKeys || (item.libraryAddedAt ?: Long.MIN_VALUE) > scanStartedAt)
+        }
+    }
+}
+
+private fun libraryItemKey(item: YTItem): String = item.librarySearchKey()
+
+private fun LocalDateTime?.toEpochMilliseconds(): Long? = this?.toInstant(TimeZone.UTC)?.toEpochMilliseconds()
+
+internal suspend fun hydrateSongLibraryTimestamps(
+    database: MusicDatabase,
+    items: List<YTItem>,
+): List<YTItem> {
+    val ids = items.filter { it is SongItem || it is EpisodeItem }.map(YTItem::id)
+    if (ids.isEmpty()) return items
+    val timestamps =
+        database
+            .dao()
+            .getSongsByIds(ids)
+            .mapNotNull { song ->
+                song.song.inLibrary
+                    .toEpochMilliseconds()
+                    ?.let { song.id to it }
+            }.toMap()
+    return items.map { item ->
+        val timestamp = timestamps[item.id] ?: return@map item
+        when (item) {
+            is SongItem -> {
+                item.copy(
+                    libraryAddedAt = item.libraryAddedAt ?: timestamp,
+                    libraryUpdatedAt = item.libraryUpdatedAt ?: timestamp,
+                )
+            }
+
+            is EpisodeItem -> {
+                item.copy(
+                    libraryAddedAt = item.libraryAddedAt ?: timestamp,
+                    libraryUpdatedAt = item.libraryUpdatedAt ?: timestamp,
+                )
+            }
+
+            else -> {
+                item
+            }
+        }
+    }
+}
+
+internal suspend fun contentMatchedSongs(
+    database: MusicDatabase,
+    query: String,
+    offset: Int = 0,
+    descending: Boolean = false,
+): List<SongItem> =
+    withContext(Dispatchers.Default) {
+        val term = query.trim()
+        if (term.length < 2) return@withContext emptyList()
+        val escapedTerm = term.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+        database.dao().contentMatchedSongs(escapedTerm, LIBRARY_SEARCH_PAGE_SIZE, offset, descending).map { it.toSongItem() }
+    }

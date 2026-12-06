@@ -1,0 +1,56 @@
+package com.snuggle.android.update
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import androidx.core.content.IntentCompat
+
+open class UpdateInstallReceiver : BroadcastReceiver() {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            AppUpdateManager.onPackageReplaced(context)
+            return
+        }
+        val crashRecovery = this is CrashUpdateInstallReceiver
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+        val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        when (status) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+                if (confirm == null || !AppUpdateManager.launchConfirmationPrompt(context, confirm, sessionId, crashRecovery)) {
+                    AppUpdateManager.onInstallFinished(
+                        context = context,
+                        success = false,
+                        status = status,
+                        message = message,
+                        sessionId = sessionId,
+                        crashRecovery = crashRecovery,
+                    )
+                    AppUpdateManager.abandonPendingSession(context, sessionId)
+                }
+            }
+
+            PackageInstaller.STATUS_FAILURE_ABORTED -> {
+                AppUpdateManager.onInstallAborted(context, sessionId)
+            }
+
+            else -> {
+                AppUpdateManager.onInstallFinished(
+                    context = context,
+                    success = status == PackageInstaller.STATUS_SUCCESS,
+                    status = status,
+                    message = message,
+                    sessionId = sessionId,
+                    crashRecovery = crashRecovery,
+                )
+            }
+        }
+    }
+}
+
+class CrashUpdateInstallReceiver : UpdateInstallReceiver()

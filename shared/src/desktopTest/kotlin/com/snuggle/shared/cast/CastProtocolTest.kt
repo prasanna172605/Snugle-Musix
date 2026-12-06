@@ -1,0 +1,931 @@
+package com.snuggle.shared.cast
+
+import com.metrolist.innertubex.extraction.AudioQuality
+import com.snuggle.shared.model.AlbumTiny
+import com.snuggle.shared.model.ArtistTiny
+import com.snuggle.shared.model.SongItem
+import com.snuggle.shared.network.sharedOkHttpClient
+import com.snuggle.shared.utils.LogBridge
+import com.snuggle.shared.youtube.playback.PlaybackEventLog
+import com.snuggle.shared.youtube.playback.PlaybackResource
+import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Call
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.w3c.dom.Element
+import java.io.ByteArrayInputStream
+import java.io.EOFException
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.SocketException
+import java.net.URI
+import java.net.UnknownHostException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.concurrent.thread
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+class CastProtocolTest {
+    @Test
+    fun dlnaMetadataIncludesEscapedTrackDetails() {
+        val media =
+            CastMedia(
+                title = "Rock & Roll",
+                artworkUrl = "https://example.test/art?a=1&b=2",
+                resource = PlaybackResource("id", "https://media.example.test/audio", emptyMap(), null, null, mimeType = "audio/mp4"),
+                durationMs = 60_000,
+                artist = "Artist <A> \uD834\uDD1E\u0001\uD800",
+                album = "Album & Friends",
+            )
+        val xml = dlnaTrackMetadata("http://127.0.0.1/audio?a=1&b=2", media)
+        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+        val document = factory.newDocumentBuilder().parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
+        val upnp = "urn:schemas-upnp-org:metadata-1-0/upnp/"
+        val didl = "urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"
+        assertEquals(media.title, document.getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "title").item(0).textContent)
+        assertEquals("Artist <A> \uD834\uDD1E", document.getElementsByTagNameNS(upnp, "artist").item(0).textContent)
+        assertEquals(media.album, document.getElementsByTagNameNS(upnp, "album").item(0).textContent)
+        assertEquals(media.artworkUrl, document.getElementsByTagNameNS(upnp, "albumArtURI").item(0).textContent)
+        val resource = document.getElementsByTagNameNS(didl, "res").item(0) as Element
+        assertEquals("http://127.0.0.1/audio?a=1&b=2", resource.textContent)
+        assertEquals("00:01:00", resource.getAttribute("duration"))
+        assertEquals("http-get:*:audio/mp4:*", resource.getAttribute("protocolInfo"))
+    }
+
+    @Test
+    fun dlnaMetadataOmitsMissingOptionalFieldsAndUnknownDuration() {
+        val media =
+            CastMedia(
+                title = "Title",
+                artworkUrl = null,
+                resource = PlaybackResource("id", "https://media.example.test/audio", emptyMap(), null, null, mimeType = "audio/mp4"),
+                durationMs = 0,
+                artist = " ",
+            )
+        val xml = dlnaTrackMetadata("http://127.0.0.1/audio", media)
+        assertFalse(xml.contains("<upnp:artist>"))
+        assertFalse(xml.contains("<upnp:album>"))
+        assertFalse(xml.contains("<upnp:albumArtURI>"))
+        assertFalse(xml.contains(" duration="))
+        assertTrue(xml.contains("<dc:title>Title</dc:title>"))
+    }
+
+    @Test
+    fun cleanGoogleCastHeaderEofIsNormalButPartialHeaderFails() {
+        assertNull(readGoogleCastFrameSize(ByteArrayInputStream(byteArrayOf())))
+        assertFailsWith<EOFException> {
+            readGoogleCastFrameSize(ByteArrayInputStream(byteArrayOf(0, 0)))
+        }
+    }
+
+    @Test
+    fun rejectedHandoffSeekFailsBeforeStartingPlayback() =
+        runBlocking {
+            val actions = Collections.synchronizedList(mutableListOf<String>())
+            val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+            server.createContext("/") { exchange ->
+                val action = exchange.requestHeaders.getFirst("SOAPAction").orEmpty()
+                actions += action
+                val body =
+                    if (exchange.requestMethod == "GET") {
+                        """<root><device><friendlyName>Receiver</friendlyName><UDN>receiver</UDN><serviceList><service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/control</controlURL></service></serviceList></device></root>"""
+                    } else {
+                        "<response/>"
+                    }
+                exchange.requestBody.use { it.readBytes() }
+                exchange.sendResponseHeaders(if ("#Seek" in action) 500 else 200, body.toByteArray().size.toLong())
+                exchange.responseBody.use { it.write(body.toByteArray()) }
+            }
+            server.start()
+            val session = DlnaSession(this, "http://127.0.0.1:${server.address.port}/device.xml")
+            try {
+                val media =
+                    CastMedia(
+                        SongItem("id", "Title", null, emptyList(), null),
+                        null,
+                        PlaybackResource("id", "https://media.example.test/audio", emptyMap(), null, null, mimeType = "audio/mp4"),
+                        60_000,
+                    )
+                assertFails { session.load("http://127.0.0.1/audio", media, 30_000, true, 0.5f, 1) }
+                assertTrue(actions.any { "#Seek" in it })
+                assertTrue(actions.none { "#Play" in it })
+                assertFalse(session.state.value.isPlaying)
+                assertEquals(0L, session.state.value.positionMs)
+            } finally {
+                session.close()
+                server.stop(0)
+            }
+        }
+
+    @Test
+    fun proxyDiagnosticsOmitSensitiveExceptionMessages() {
+        PlaybackEventLog.clear()
+        val previous = LogBridge.sink
+        val logs = mutableListOf<Pair<String, String>>()
+        val workerThread = Thread.currentThread()
+        LogBridge.sink = { level, tag, message, error ->
+            if (tag == "CastProxy" && Thread.currentThread() === workerThread) {
+                assertNull(error)
+                logs += level to message
+            }
+        }
+        try {
+            runCastProxyWorker { throw IllegalStateException("secret signed URL") }
+            runCastProxyWorker { throw SocketException("secret token") }
+            runCastProxyWorker { throw UnknownHostException("upstream unavailable") }
+            runCastProxyWorker(isClosed = { true }) { throw IOException("shutdown") }
+            assertEquals(listOf("WARN", "DEBUG", "DEBUG", "DEBUG"), logs.map { it.first })
+            assertEquals(1, PlaybackEventLog.events.value.size)
+            assertTrue(logs.none { "secret" in it.second })
+        } finally {
+            LogBridge.sink = previous
+        }
+    }
+
+    @Test
+    fun proxyValidatesUpstreamRangesAndLengthsBeforeSuccessHeaders() {
+        data class Case(
+            val status: Int,
+            val contentRange: String?,
+            val body: String,
+            val requestRange: String? = "bytes=3-7",
+            val expectedStatus: Int = 502,
+            val expectedBody: String = "",
+        )
+
+        val cases =
+            listOf(
+                Case(416, "bytes */10", ""),
+                Case(206, "bytes 2-6/10", "23456"),
+                Case(206, "bytes 3-6/10", "3456"),
+                Case(206, "bytes 3-7/11", "34567"),
+                Case(206, "bytes 3-7/*", "34567"),
+                Case(206, null, "34567"),
+                Case(206, "invalid", "34567"),
+                Case(206, "bytes 3-7/10", "3456"),
+                Case(206, "bytes 3-7/10", "345678"),
+                Case(200, null, "0123456789"),
+                Case(200, null, "0123", requestRange = "bytes=0-4"),
+                Case(206, "bytes 3-7/10", "34567", expectedStatus = 206, expectedBody = "34567"),
+                Case(206, " BYTES 3-7/10 ", "34567", expectedStatus = 206, expectedBody = "34567"),
+                Case(200, null, "0123456789", requestRange = "bytes=0-4", expectedStatus = 206, expectedBody = "01234"),
+                Case(200, null, "0123456789", requestRange = null, expectedStatus = 200, expectedBody = "0123456789"),
+                Case(206, "bytes 0-9/10", "0123456789", requestRange = null, expectedStatus = 200, expectedBody = "0123456789"),
+            )
+        val address = InetAddress.getLoopbackAddress()
+        val media =
+            CastMedia(
+                SongItem("id", "Title", null, emptyList(), null),
+                null,
+                PlaybackResource(
+                    "id",
+                    "https://r1.googlevideo.com/videoplayback?sig=secret",
+                    emptyMap(),
+                    null,
+                    null,
+                    contentLengthBytes = 10L,
+                    mimeType = "audio/mp4",
+                ),
+                0L,
+            )
+        for (case in cases) {
+            PlaybackEventLog.clear()
+            val upstreamRequests = mutableListOf<Request>()
+            val upstream =
+                OkHttpClient
+                    .Builder()
+                    .addInterceptor { chain ->
+                        upstreamRequests += chain.request()
+                        Response
+                            .Builder()
+                            .request(chain.request())
+                            .protocol(Protocol.HTTP_1_1)
+                            .code(case.status)
+                            .message("Upstream")
+                            .apply { case.contentRange?.let { header("Content-Range", it) } }
+                            .body(case.body.toResponseBody())
+                            .build()
+                    }.build()
+            val proxy = CastProxyServer(address, address, media)
+            CastProxyServer::class.java
+                .getDeclaredField("client")
+                .apply { isAccessible = true }
+                .set(proxy, upstream)
+
+            try {
+                val path = URI(proxy.mediaUrl()).rawPath
+                Socket(address, proxy.port).use { receiver ->
+                    receiver.soTimeout = 5_000
+                    receiver.getOutputStream().write(
+                        buildString {
+                            append("GET $path HTTP/1.1\r\nHost: localhost\r\n")
+                            case.requestRange?.let { append("Range: $it\r\n") }
+                            append("\r\n")
+                        }.toByteArray(),
+                    )
+                    val response = receiver.getInputStream().bufferedReader().readText()
+                    assertTrue(response.startsWith("HTTP/1.1 ${case.expectedStatus}"), case.toString())
+                    assertEquals(case.expectedBody, response.substringAfter("\r\n\r\n"), case.toString())
+                }
+
+                val requestedRange = case.requestRange ?: "bytes=0-9"
+                assertEquals(requestedRange, upstreamRequests.single().header("Range"))
+                if (case.expectedStatus == 502) {
+                    val event = PlaybackEventLog.events.value.last()
+                    assertEquals(case.status.toString(), event.details["upstreamHttpStatus"])
+                    assertEquals(requestedRange, event.details["requestedRange"])
+                    assertEquals(case.contentRange, event.details["upstreamContentRange"])
+                    assertEquals(case.body.length.toString(), event.details["upstreamContentLength"])
+                }
+                assertFalse(PlaybackEventLog.exportText().contains("sig=secret"))
+            } finally {
+                proxy.close()
+            }
+        }
+    }
+
+    @Test
+    fun proxyRecoversAllWorkersFromReceiversThatStopReading() {
+        val address = InetAddress.getLoopbackAddress()
+        val bytes = ByteArray(16 * 1024 * 1024)
+        val media =
+            CastMedia(
+                SongItem("id", "Title", null, emptyList(), null),
+                null,
+                PlaybackResource(
+                    "id",
+                    "https://r1.googlevideo.com/videoplayback",
+                    emptyMap(),
+                    null,
+                    null,
+                    contentLengthBytes = bytes.size.toLong(),
+                    mimeType = "audio/mp4",
+                ),
+                0L,
+            )
+        val started = CountDownLatch(4)
+        val upstream =
+            OkHttpClient
+                .Builder()
+                .addInterceptor { chain ->
+                    started.countDown()
+                    Response
+                        .Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(206)
+                        .message("Partial Content")
+                        .header("Content-Range", "bytes 0-${bytes.lastIndex}/${bytes.size}")
+                        .body(bytes.toResponseBody())
+                        .build()
+                }.build()
+        val proxy = CastProxyServer(address, address, media, writeTimeoutMillis = 300)
+        CastProxyServer::class.java
+            .getDeclaredField("client")
+            .apply { isAccessible = true }
+            .set(proxy, upstream)
+        val clients = mutableListOf<Socket>()
+        try {
+            val path = URI(proxy.mediaUrl()).rawPath
+            repeat(4) {
+                val socket =
+                    Socket().apply {
+                        receiveBufferSize = 1024
+                        connect(InetSocketAddress(address, proxy.port))
+                    }
+                clients += socket
+                socket.getOutputStream().write("GET $path HTTP/1.1\r\nHost: localhost\r\n\r\n".toByteArray())
+            }
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            Socket(address, proxy.port).use { client ->
+                client.soTimeout = 5_000
+                client.getOutputStream().write("HEAD $path HTTP/1.1\r\nHost: localhost\r\n\r\n".toByteArray())
+                assertTrue(
+                    client
+                        .getInputStream()
+                        .bufferedReader()
+                        .readLine()
+                        .startsWith("HTTP/1.1 200"),
+                )
+            }
+            val workers =
+                CastProxyServer::class.java
+                    .getDeclaredField("workers")
+                    .apply { isAccessible = true }
+                    .get(proxy) as ThreadPoolExecutor
+            proxy.close()
+            assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS))
+        } finally {
+            clients.forEach(Socket::close)
+            proxy.close()
+        }
+    }
+
+    @Test
+    fun proxyBoundsAcceptedSocketsAndClosesActiveAndQueuedClients() {
+        val address = InetAddress.getLoopbackAddress()
+        val media =
+            CastMedia(
+                SongItem("id", "Title", null, emptyList(), null),
+                null,
+                PlaybackResource(
+                    "id",
+                    "https://r1.googlevideo.com/videoplayback",
+                    emptyMap(),
+                    null,
+                    null,
+                    contentLengthBytes = 10L,
+                    mimeType = "audio/mp4",
+                ),
+                0L,
+            )
+        val proxy = CastProxyServer(address, address, media)
+        val clients = mutableListOf<Socket>()
+        val workers =
+            CastProxyServer::class.java
+                .getDeclaredField("workers")
+                .apply { isAccessible = true }
+                .get(proxy) as ThreadPoolExecutor
+
+        try {
+            repeat(12) { clients += Socket(address, proxy.port).apply { soTimeout = 5_000 } }
+            Socket(address, proxy.port).use { rejected ->
+                rejected.soTimeout = 5_000
+                assertEquals(-1, rejected.getInputStream().read())
+                assertEquals(4, workers.activeCount)
+                assertEquals(8, workers.queue.size)
+            }
+            val upstream = sharedOkHttpClient.newCall(Request.Builder().url("https://r1.googlevideo.com/videoplayback").build())
+            val unrelated = sharedOkHttpClient.newCall(Request.Builder().url("https://r1.googlevideo.com/videoplayback").build())
+
+            @Suppress("UNCHECKED_CAST")
+            val calls =
+                CastProxyServer::class.java
+                    .getDeclaredField("calls")
+                    .apply { isAccessible = true }
+                    .get(proxy) as MutableSet<Call>
+            calls.add(upstream)
+            proxy.close()
+            assertTrue(upstream.isCanceled())
+            assertFalse(unrelated.isCanceled())
+            clients.forEach { assertEquals(-1, it.getInputStream().read()) }
+            assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS))
+        } finally {
+            proxy.close()
+            clients.forEach { it.close() }
+        }
+    }
+
+    @Test
+    fun replacingProxyMediaRevokesOldRequestsAndKeepsTheListener() =
+        runBlocking {
+            val address = InetAddress.getLoopbackAddress()
+            val media =
+                CastMedia(
+                    "Song",
+                    null,
+                    PlaybackResource(
+                        "id",
+                        "https://r1.googlevideo.com/videoplayback",
+                        emptyMap(),
+                        null,
+                        null,
+                        contentLengthBytes = 10L,
+                        mimeType = "audio/mp4",
+                    ),
+                    0L,
+                )
+            val proxy = CastProxyServer(address, address, media)
+            val clients = mutableListOf<Socket>()
+            try {
+                val oldUrl = URI(proxy.mediaUrl())
+                val stream =
+                    CastProxyServer::class.java
+                        .getDeclaredField("currentStream")
+                        .apply { isAccessible = true }
+                        .get(proxy)
+                val sockets =
+                    stream.javaClass
+                        .getDeclaredField("sockets")
+                        .apply { isAccessible = true }
+                        .get(stream) as Set<*>
+                repeat(4) {
+                    clients +=
+                        Socket(address, proxy.port).apply {
+                            soTimeout = 2_000
+                            getOutputStream().write("GET ${oldUrl.rawPath} HTTP/1.1\r\n".toByteArray())
+                        }
+                }
+                withTimeout(5_000L) { while (sockets.size < 4) delay(10L) }
+                val nextUrl = URI(proxy.stageMedia(media.copy(resource = media.resource.copy(contentLengthBytes = 25L))))
+                proxy.commitMedia(nextUrl.toString())
+                assertEquals(oldUrl.port, nextUrl.port)
+                assertTrue(oldUrl.rawPath != nextUrl.rawPath)
+                clients.forEach { assertEquals(-1, it.getInputStream().read()) }
+                Socket(address, proxy.port).use { client ->
+                    client.soTimeout = 2_000
+                    client.getOutputStream().write("HEAD ${nextUrl.rawPath} HTTP/1.1\r\nHost: localhost\r\n\r\n".toByteArray())
+                    val response = client.getInputStream().bufferedReader().readText()
+                    assertTrue(response.startsWith("HTTP/1.1 200"))
+                    assertTrue(response.contains("Content-Length: 25\r\n"))
+                }
+                assertTrue(proxy.hasMediaRequest)
+                Socket(address, proxy.port).use { client ->
+                    client.soTimeout = 2_000
+                    client.getOutputStream().write("HEAD ${oldUrl.rawPath} HTTP/1.1\r\nHost: localhost\r\n\r\n".toByteArray())
+                    assertTrue(
+                        client
+                            .getInputStream()
+                            .bufferedReader()
+                            .readText()
+                            .startsWith("HTTP/1.1 404"),
+                    )
+                }
+            } finally {
+                proxy.close()
+                clients.forEach(Socket::close)
+            }
+        }
+
+    @Test
+    fun googleCastMusicLoadPreservesSongMetadata() {
+        val song =
+            SongItem(
+                "id",
+                "Title",
+                "https://example.com/art",
+                listOf(ArtistTiny(null, "Artist"), ArtistTiny(null, "Guest")),
+                AlbumTiny(null, "Album"),
+            )
+        val resource =
+            PlaybackResource(
+                "id",
+                "https://example.com/audio",
+                emptyMap(),
+                null,
+                Instant.DISTANT_FUTURE,
+                mimeType = "audio/mp4; codecs=mp4a",
+            )
+        val media = CastMedia(song, song.thumbnail, resource, 12_000L)
+        val payload = googleCastMediaInformation("http://proxy/audio", media)
+        val metadata = payload.getValue("metadata").jsonObject
+        assertEquals("audio/mp4", payload.getValue("contentType").jsonPrimitive.content)
+        assertEquals("3", metadata.getValue("metadataType").jsonPrimitive.content)
+        assertEquals(song.title, metadata.getValue("title").jsonPrimitive.content)
+        assertEquals("Artist, Guest", metadata.getValue("artist").jsonPrimitive.content)
+        assertEquals("Album", metadata.getValue("albumName").jsonPrimitive.content)
+        assertEquals(
+            song.thumbnail,
+            metadata
+                .getValue("images")
+                .jsonArray
+                .single()
+                .jsonObject
+                .getValue("url")
+                .jsonPrimitive.content,
+        )
+        val missing =
+            googleCastMediaInformation(
+                "http://proxy/audio",
+                media.copy(artist = null, album = null),
+            ).getValue("metadata").jsonObject
+        assertFalse("artist" in missing)
+        assertFalse("albumName" in missing)
+    }
+
+    @Test
+    fun castWireMessageRoundTrips() {
+        val expected =
+            CastWireMessage(
+                sourceId = "sender-1",
+                destinationId = "receiver-0",
+                namespace = "urn:x-cast:test",
+                payload = """{"type":"PING"}""",
+            )
+
+        assertEquals(expected, decodeCastWireMessage(encodeCastWireMessage(expected)))
+    }
+
+    @Test
+    fun googleCastLoadKeepsObservedReceiverVolume() {
+        val loaded =
+            CastSessionState(volume = 0.35f, mediaGeneration = 4L)
+                .withGoogleCastMedia(durationMs = 12_000L, positionMs = 500L, autoplay = true)
+
+        assertEquals(0.35f, loaded.volume)
+        assertEquals(12_000L, loaded.durationMs)
+        assertEquals(4L, loaded.mediaGeneration)
+        assertTrue(loaded.isPlaying)
+    }
+
+    @Test
+    fun fcastV3EndEventsRespectReplacementStopAndReplaySeek() =
+        runBlocking {
+            fun readPacket(input: InputStream): Pair<Int, String> {
+                val header = input.readNBytes(4)
+                assertEquals(4, header.size)
+                val size = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).int
+                val frame = input.readNBytes(size)
+                assertEquals(size, frame.size)
+                return (frame[0].toInt() and 255) to frame.copyOfRange(1, frame.size).decodeToString()
+            }
+
+            fun sendPacket(
+                output: OutputStream,
+                opcode: Int,
+                body: String,
+            ) {
+                val bytes = body.encodeToByteArray()
+                output.write(
+                    ByteBuffer
+                        .allocate(4)
+                        .order(ByteOrder.LITTLE_ENDIAN)
+                        .putInt(bytes.size + 1)
+                        .array(),
+                )
+                output.write(opcode)
+                output.write(bytes)
+                output.flush()
+            }
+            val address = InetAddress.getLoopbackAddress()
+            val server = ServerSocket(0, 1, address).apply { soTimeout = 5_000 }
+            val finishReplay = CompletableDeferred<Unit>()
+            val replaySeek = CompletableDeferred<Unit>()
+            val replayAsserted = CompletableDeferred<Unit>()
+            val receiver =
+                async(Dispatchers.IO) {
+                    server.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        val input = socket.getInputStream()
+                        val output = socket.getOutputStream()
+                        assertEquals(11, readPacket(input).first)
+                        sendPacket(output, 11, """{"version":3}""")
+                        var subscribed = false
+                        while (true) {
+                            val (opcode, body) = readPacket(input)
+                            if (opcode == 17) subscribed = body.contains("\"type\":1")
+                            if (opcode == 1) break
+                        }
+                        assertTrue(subscribed)
+                        sendPacket(output, 19, """{"event":{"type":1,"item":{"url":"http://localhost/first"}}}""")
+                        assertEquals(1, readPacket(input).first)
+                        sendPacket(output, 19, """{"event":{"type":1,"item":{"url":"http://localhost/first"}}}""")
+                        sendPacket(output, 7, """{"volume":0.25}""")
+                        finishReplay.await()
+                        sendPacket(output, 19, """{"event":{"type":1,"item":{"url":"http://localhost/second"}}}""")
+                        replaySeek.await()
+                        sendPacket(output, 19, """{"event":{"type":1,"item":{"url":"http://localhost/second"}}}""")
+                        sendPacket(output, 7, """{"volume":0.4}""")
+                        val (replayOpcode, replayBody) = readPacket(input)
+                        assertEquals(1, replayOpcode)
+                        assertEquals(
+                            "12.0",
+                            Json
+                                .parseToJsonElement(replayBody)
+                                .jsonObject["time"]
+                                ?.jsonPrimitive
+                                ?.content,
+                        )
+                        sendPacket(output, 7, """{"volume":0.45}""")
+                        assertEquals(4, readPacket(input).first)
+                        sendPacket(output, 6, """{"state":1,"time":0,"duration":60}""")
+                        sendPacket(output, 7, """{"volume":0.5}""")
+                        val (opcode, replay) = readPacket(input)
+                        assertEquals(1, opcode)
+                        assertEquals(
+                            "25.0",
+                            Json
+                                .parseToJsonElement(replay)
+                                .jsonObject["time"]
+                                ?.jsonPrimitive
+                                ?.content,
+                        )
+                        val (seekOpcode, seekBody) = readPacket(input)
+                        assertEquals(5, seekOpcode)
+                        assertEquals(
+                            "35.0",
+                            Json
+                                .parseToJsonElement(seekBody)
+                                .jsonObject["time"]
+                                ?.jsonPrimitive
+                                ?.content,
+                        )
+                        sendPacket(output, 6, """{"state":1,"time":35,"duration":60}""")
+                        sendPacket(output, 7, """{"volume":0.75}""")
+                        replayAsserted.await()
+                    }
+                }
+            val session = FcastSession(this, address, server.localPort, "test")
+            val media =
+                CastMedia(
+                    SongItem("id", "Title", null, emptyList(), null),
+                    null,
+                    PlaybackResource("id", "https://media.example.test/audio", emptyMap(), null, null, mimeType = "audio/mp4"),
+                    60_000,
+                )
+            try {
+                withTimeout(5_000) {
+                    session.load("http://localhost/first", media, 0, true, 1f, 1)
+                    session.state.first { it.hasEnded }
+                    session.load("http://localhost/second", media, 0, true, 1f, 2)
+                    session.state.first { it.volume == 0.25f }
+                    assertFalse(session.state.value.hasEnded)
+                    finishReplay.complete(Unit)
+                    session.state.first { it.hasEnded }
+                    session.seekTo(12_000)
+                    replaySeek.complete(Unit)
+                    session.state.first { it.volume == 0.4f }
+                    session.play()
+                    session.state.first { it.volume == 0.45f }
+                    session.stop()
+                    session.state.first { it.volume == 0.5f }
+                    assertFalse(session.state.value.isPlaying)
+                    session.seekTo(25_000)
+                    session.play()
+                    session.seekTo(35_000)
+                    session.state.first { it.volume == 0.75f }
+                    assertEquals(35_000L, session.state.value.positionMs)
+                    replayAsserted.complete(Unit)
+                    receiver.await()
+                }
+            } finally {
+                session.close()
+                server.close()
+                receiver.cancel()
+            }
+        }
+
+    @Test
+    fun fcastRejectsOldPlaybackUpdatesWhileAReplacementLoads() {
+        fun accepts(
+            awaiting: Boolean = true,
+            ended: Boolean = false,
+            expectedDurationMs: Long = 10_000L,
+            actualDurationMs: Long = 10_000L,
+            expectedPositionMs: Long = 0L,
+            actualPositionMs: Long = 0L,
+            hasPosition: Boolean = true,
+        ) = isCurrentFcastPlaybackUpdate(
+            awaiting,
+            ended,
+            expectedDurationMs,
+            actualDurationMs,
+            expectedPositionMs,
+            actualPositionMs,
+            hasPosition,
+        )
+
+        assertFalse(accepts(ended = true))
+        assertFalse(accepts(actualDurationMs = 20_000L))
+        assertFalse(accepts(actualPositionMs = 9_000L))
+        assertFalse(accepts(actualDurationMs = 0L, actualPositionMs = 9_000L))
+        assertFalse(accepts(hasPosition = false))
+        assertTrue(accepts(actualPositionMs = 1_000L))
+        assertTrue(accepts(actualDurationMs = 0L, actualPositionMs = 1_000L))
+        assertTrue(accepts(awaiting = false, ended = true, actualPositionMs = 10_000L))
+    }
+
+    @Test
+    fun byteRangesStayInsideKnownMediaLength() {
+        assertEquals(ByteRange(10, 19), parseByteRange("bytes=10-19", 100))
+        assertEquals(ByteRange(90, 99), parseByteRange("bytes=-10", 100))
+        assertEquals(ByteRange(95, 99), parseByteRange("bytes=95-200", 100))
+        assertNull(parseByteRange("bytes=100-", 100))
+        assertNull(parseByteRange("bytes=20-10", 100))
+        assertNull(parseByteRange("items=0-1", 100))
+    }
+
+    @Test
+    fun ssdpLocationHeaderIsCaseInsensitive() {
+        val response =
+            "HTTP/1.1 200 OK\r\n" +
+                "CACHE-CONTROL: max-age=1800\r\n" +
+                "Location: http://192.168.1.20:1400/xml/device_description.xml\r\n\r\n"
+
+        assertEquals(
+            "http://192.168.1.20:1400/xml/device_description.xml",
+            parseSsdpLocation(response),
+        )
+        assertNull(parseSsdpLocation("HTTP/1.1 404 Not Found\r\nLocation: http://192.168.1.20/\r\n"))
+    }
+
+    @Test
+    fun proxyAcceptsOnlyGoogleVideoMediaUrls() {
+        assertEquals(
+            "https://r1---sn.example.googlevideo.com/videoplayback?id=media",
+            validatedGoogleVideoUrl("https://r1---sn.example.googlevideo.com/videoplayback?id=media"),
+        )
+        assertFails { validatedGoogleVideoUrl("http://r1---sn.example.googlevideo.com/videoplayback?id=media") }
+        assertFails { validatedGoogleVideoUrl("https://googlevideo.com.evil.example/videoplayback") }
+        assertFails { validatedGoogleVideoUrl("https://r1---sn.example.googlevideo.com/other") }
+    }
+
+    @Test
+    fun proxyClientDisconnectDoesNotEscapeWorker() {
+        runCastProxyWorker { throw SocketException("broken pipe") }
+    }
+
+    @Test
+    fun dlnaTimeRoundTrips() {
+        assertEquals("01:02:03", formatDlnaTime(3_723_999L))
+        assertEquals(3_723_000L, parseDlnaTime("01:02:03.500"))
+        assertNull(parseDlnaTime("01:99:00"))
+    }
+
+    @Test
+    fun sonosRequiresAacWhileOtherReceiversKeepTheirStream() {
+        val opus =
+            PlaybackResource("id", "https://rr1---sn.googlevideo.com/x", emptyMap(), null, null, mimeType = "audio/webm; codecs=\"opus\"")
+        val aac = opus.copy(mimeType = "audio/mp4; codecs=\"mp4a.40.2\"")
+        assertFalse(opus.isPlayableOn(CastProtocol.SONOS))
+        assertTrue(aac.isPlayableOn(CastProtocol.SONOS))
+        assertTrue(opus.isPlayableOn(CastProtocol.DLNA))
+        assertEquals(AudioQuality.MP4, castAudioQuality(CastProtocol.SONOS))
+        assertNull(castAudioQuality(CastProtocol.GOOGLE_CAST))
+    }
+
+    @Test
+    fun sonosDescriptorUsesRoomNameAndEmbeddedRendererServices() {
+        val xml =
+            """<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device>""" +
+                "<deviceType>urn:schemas-upnp-org:device:ZonePlayer:1</deviceType>" +
+                "<friendlyName>192.168.1.20 - Sonos One - RINCON_ABC</friendlyName>" +
+                "<manufacturer>Sonos, Inc.</manufacturer><UDN>uuid:RINCON_ABC</UDN><roomName>Kitchen</roomName>" +
+                "<deviceList><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><serviceList>" +
+                "<service><serviceType>urn:schemas-upnp-org:service:RenderingControl:1</serviceType>" +
+                "<controlURL>/MediaRenderer/RenderingControl/Control</controlURL></service>" +
+                "<service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType>" +
+                "<controlURL>/MediaRenderer/AVTransport/Control</controlURL></service>" +
+                "</serviceList></device></deviceList></device></root>"
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            thread(isDaemon = true) {
+                server.accept().use { socket ->
+                    val body = xml.toByteArray()
+                    socket.getInputStream().bufferedReader().let { reader ->
+                        while (!reader.readLine().isNullOrEmpty()) { }
+                    }
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\n\r\n".toByteArray() + body,
+                    )
+                }
+            }
+            val descriptor = runBlocking { fetchDlnaDescriptor("http://127.0.0.1:${server.localPort}/xml/device_description.xml") }
+            assertTrue(descriptor.isSonos)
+            assertEquals("Kitchen", descriptor.name)
+            assertEquals("http://127.0.0.1:${server.localPort}/MediaRenderer/AVTransport/Control", descriptor.avTransportUrl)
+        }
+    }
+
+    @Test
+    fun unexpectedDisconnectRetainsTheLastReceiverPositionAndPlayIntent() {
+        val state =
+            CastState(
+                status = CastConnectionStatus.CONNECTED,
+                device = CastDevice("id", "receiver", CastProtocol.GOOGLE_CAST, "127.0.0.1", 8009),
+                isPlaying = true,
+                positionMs = 42_000L,
+                durationMs = 180_000L,
+                mediaGeneration = 7L,
+            )
+
+        val disconnected = state.afterDisconnect(CastError.PLAYBACK_FAILED)
+
+        assertEquals(42_000L, disconnected.positionMs)
+        assertTrue(disconnected.isPlaying)
+        assertEquals(7L, disconnected.mediaGeneration)
+        assertEquals(CastConnectionStatus.DISCONNECTED, disconnected.status)
+    }
+
+    @Test
+    fun disconnectPublishesOnlyTheRetainedFinalStateAfterCleanup() =
+        runBlocking {
+            val finalState =
+                CastState(
+                    isPlaying = true,
+                    positionMs = 42_000L,
+                    error = CastError.PLAYBACK_FAILED,
+                    mediaGeneration = 7L,
+                )
+            val cleanupStarted = CompletableDeferred<Unit>()
+            val finishCleanup = CompletableDeferred<Unit>()
+            val published = mutableListOf<CastState>()
+            val disconnect =
+                async {
+                    completeCastDisconnect(
+                        finalState = finalState,
+                        closeResources = {
+                            cleanupStarted.complete(Unit)
+                            finishCleanup.await()
+                        },
+                        publish = published::add,
+                    )
+                }
+
+            cleanupStarted.await()
+            assertTrue(published.isEmpty())
+            finishCleanup.complete(Unit)
+            disconnect.await()
+
+            assertEquals(listOf(finalState), published)
+        }
+
+    @Test
+    fun stopMarkerIsSetAfterQueuedMediaReplacement() =
+        runBlocking {
+            val operations = CastOperationLock()
+            val replacementStarted = CompletableDeferred<Unit>()
+            val releaseReplacement = CompletableDeferred<Unit>()
+            val replacement =
+                async {
+                    operations.withLock {
+                        replacementStarted.complete(Unit)
+                        releaseReplacement.await()
+                        markMediaActive()
+                    }
+                }
+            replacementStarted.await()
+
+            val stopSent = CompletableDeferred<Unit>()
+            val stop =
+                async {
+                    operations.withStopMarker {
+                        stopSent.complete(Unit)
+                    }
+                }
+            yield()
+            assertFalse(stopSent.isCompleted)
+
+            releaseReplacement.complete(Unit)
+            replacement.await()
+            stop.await()
+            assertTrue(operations.remoteStopRequested)
+        }
+
+    @Test
+    fun localNetworkAddressClassification() {
+        assertTrue(isLocalNetworkAddress(InetAddress.getByName("192.168.1.100")))
+        assertTrue(isLocalNetworkAddress(InetAddress.getByName("10.0.0.5")))
+        assertTrue(isLocalNetworkAddress(InetAddress.getByName("172.16.0.1")))
+        assertTrue(isLocalNetworkAddress(InetAddress.getByName("127.0.0.1")))
+        assertFalse(isLocalNetworkAddress(InetAddress.getByName("8.8.8.8")))
+    }
+
+    @Test
+    fun proxyClosePreservesSharedOkHttpClientDispatcher() {
+        val song =
+            SongItem(
+                "id",
+                "Title",
+                "https://example.com/art",
+                listOf(ArtistTiny(null, "Artist")),
+                AlbumTiny(null, "Album"),
+            )
+        val resource =
+            PlaybackResource(
+                "id",
+                "https://r1---sn.example.googlevideo.com/videoplayback?id=media",
+                emptyMap(),
+                null,
+                Instant.DISTANT_FUTURE,
+                contentLengthBytes = 1024L,
+                mimeType = "audio/mp4",
+            )
+        val media = CastMedia(song, song.thumbnail, resource, 12_000L)
+        val proxy = CastProxyServer(InetAddress.getLoopbackAddress(), InetAddress.getLoopbackAddress(), media)
+        proxy.close()
+        assertFalse(sharedOkHttpClient.dispatcher.executorService.isShutdown)
+        assertFalse(sharedOkHttpClient.dispatcher.executorService.isTerminated)
+    }
+}

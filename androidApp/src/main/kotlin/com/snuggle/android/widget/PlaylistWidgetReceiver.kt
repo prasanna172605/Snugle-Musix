@@ -1,0 +1,89 @@
+/*
+ * Snuggle Musix
+ * Developed by Abberant
+ *
+ * Based on Metrolist Project (C) 2026 — Licensed under GPL-3.0 | See git history for contributors
+ */
+
+package com.snuggle.android.widget
+
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.os.Bundle
+import com.snuggle.android.App
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+
+class PlaylistWidgetReceiver :
+    AppWidgetProvider(),
+    KoinComponent {
+    private val playlistWidgetManager: PlaylistWidgetManager by inject()
+    private val widgetManager: SnuggleWidgetManager by inject()
+
+    override fun onEnabled(context: Context) {
+        CoroutineScope(Dispatchers.Main).launch {
+            (context.applicationContext as App).startup.await()
+            playlistWidgetManager.updateObservation()
+        }
+    }
+
+    override fun onDisabled(context: Context) {
+        playlistWidgetManager.stopObservation()
+    }
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+    ) {
+        requestWidgetRefresh(context)
+    }
+
+    override fun onDeleted(
+        context: Context,
+        appWidgetIds: IntArray,
+    ) {
+        requestWidgetRefresh(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        requestWidgetRefresh(context)
+    }
+
+    private fun requestWidgetRefresh(context: Context) =
+        refreshPlayerWidgets(
+            context,
+            "playlist",
+            beforeRefresh = {
+                playlistWidgetManager.updateObservation()
+                widgetManager.refreshProgressDemand()
+            },
+            updateIdle = { playlistWidgetManager.updateIdleWidgets() },
+        )
+
+    companion object {
+        const val ACTION_PLAY_TARGET = "com.metrolist.music.widget.playlists.PLAY_TARGET"
+        const val ACTION_UPDATE_WIDGET = "com.metrolist.music.widget.playlists.UPDATE_WIDGET"
+
+        const val EXTRA_TARGET_TYPE = "playlist_widget_target_type"
+        const val EXTRA_TARGET_ID = "playlist_widget_target_id"
+        const val EXTRA_TARGET_TITLE = "playlist_widget_target_title"
+
+        const val TARGET_TYPE_LOCAL = "local"
+        const val TARGET_TYPE_ONLINE = "online"
+        const val TARGET_TYPE_LIKED = "liked"
+        const val TARGET_TYPE_DOWNLOADED = "downloaded"
+        const val TARGET_TYPE_COLLECTION = "collection"
+        const val TARGET_TYPE_TOP = "top"
+    }
+}

@@ -1,0 +1,265 @@
+/*
+ * Snuggle Musix
+ * Developed by Abberant
+ *
+ * Based on Metrolist Project (C) 2026 — Licensed under GPL-3.0 | See git history for contributors
+ */
+
+package com.snuggle.desktop.ui.components
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import com.snuggle.desktop.state.app.UiState
+import com.snuggle.desktop.state.playback.LyricsState
+import com.snuggle.desktop.state.playback.PlayerState
+import com.snuggle.shared.api.lyrics.LyricsUtils
+import com.snuggle.shared.settings.Settings
+import com.snuggle.shared.ui.components.WavyCircularProgressIndicator
+import com.snuggle.shared.ui.components.lyrics.ActiveLyricsLineContent
+import com.snuggle.shared.ui.components.lyrics.rememberCaptionLyricsPositionState
+import com.snuggle.shared.ui.components.lyrics.rememberSmoothLyricsPositionState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+@Composable
+fun ActiveLyricsLine(
+    modifier: Modifier = Modifier,
+    inMiniplayer: Boolean = false,
+) {
+    val showLyricsOnPlayer = Settings.shared.showLyricsOnPlayer || PlayerState.isSubtitleActive
+    val lyricsDrawerOpen = !inMiniplayer && UiState.showLyricsDrawer
+    val currentTrack = PlayerState.currentTrack
+    LaunchedEffect(
+        showLyricsOnPlayer,
+        PlayerState.isSubtitleActive,
+        currentTrack?.id,
+        Settings.shared.lyricsProviderOrder,
+        Settings.shared.lyricsEnabledProviders,
+        Settings.shared.lyricsYoutubeCaptionsEnabled,
+    ) {
+        if (showLyricsOnPlayer && currentTrack != null) {
+            LyricsState.fetchLyrics(currentTrack)
+        }
+    }
+
+    val lyrics = LyricsState.currentLyricsEntries
+    if (!showLyricsOnPlayer || !LyricsUtils.hasPlaybackTiming(lyrics)) return
+
+    val castFlags =
+        remember {
+            PlayerState.castManager.state
+                .map { it.isConnected to it.isBuffering }
+                .distinctUntilChanged()
+        }
+    val castState = PlayerState.castManager.state.value
+    val castStatus by castFlags.collectAsState(castState.isConnected to castState.isBuffering)
+    val isPlaying = PlayerState.isPlaying
+    val timingOffsetMs = LyricsState.currentLyricsOffsetMs
+    val playbackSpeed =
+        PlayerState.player.playbackSpeed
+            .collectAsState()
+            .value
+
+    val lyricsPositionState =
+        rememberCaptionLyricsPositionState(
+            lyrics = lyrics,
+            currentPositionFlow = PlayerState.playbackPosition,
+            positionReader = PlayerState::currentMediaPositionMs,
+            playbackSpeed = playbackSpeed,
+            isPlaying = isPlaying,
+            songId = PlayerState.currentTrack?.id,
+            timingOffsetMs = timingOffsetMs,
+            isCasting = castStatus.first,
+            isBuffering = castStatus.second,
+            enabled = inMiniplayer || !UiState.videoFullscreenObscuresPlayer,
+        )
+    val currentLineIndex by remember(lyrics, lyricsPositionState) {
+        derivedStateOf(structuralEqualityPolicy()) { LyricsUtils.findCurrentLineIndex(lyrics, lyricsPositionState.value) }
+    }
+
+    val currentLine = lyrics.getOrNull(currentLineIndex)
+    val nextLine = lyrics.getOrNull(currentLineIndex + 1)
+
+    val lineEndTime =
+        currentLine?.let {
+            LyricsUtils.getLineEndTime(it, nextLine)
+        } ?: 0L
+
+    val gapRange by remember(lyrics, currentLineIndex, currentLine, nextLine, lineEndTime, lyricsPositionState) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            val lyricsPosition = lyricsPositionState.value
+            val firstLineTime = lyrics.firstOrNull()?.time ?: 0L
+            when {
+                currentLine != null && nextLine != null &&
+                    lyricsPosition > lineEndTime && (nextLine.time - lineEndTime) > 5000L -> lineEndTime to nextLine.time
+
+                currentLineIndex == -1 && firstLineTime > 5000L && lyricsPosition < firstLineTime -> 0L to firstLineTime
+
+                else -> null
+            }
+        }
+    }
+
+    val isLineVisible by remember(lyrics, currentLineIndex, currentLine, nextLine, lineEndTime, lyricsPositionState, lyricsDrawerOpen) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            val afterLastLine =
+                currentLine != null && nextLine == null &&
+                    lyricsPositionState.value > lineEndTime + 2000L
+
+            !lyricsDrawerOpen && currentLine != null && gapRange == null && !afterLastLine
+        }
+    }
+    val shownGapRange = gapRange.takeIf { inMiniplayer }
+    val textColor = if (inMiniplayer) MaterialTheme.colorScheme.onSurface else Color.White
+
+    AnimatedVisibility(
+        visible = isLineVisible || shownGapRange != null,
+        enter =
+            expandVertically(
+                animationSpec =
+                    tween(
+                        durationMillis = 400,
+                        easing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f),
+                    ),
+            ) +
+                fadeIn(
+                    animationSpec =
+                        tween(
+                            durationMillis = 350,
+                            easing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f),
+                        ),
+                ),
+        exit =
+            shrinkVertically(
+                animationSpec =
+                    tween(
+                        durationMillis = 300,
+                        easing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f),
+                    ),
+            ) +
+                fadeOut(
+                    animationSpec =
+                        tween(
+                            durationMillis = 200,
+                            easing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f),
+                        ),
+                ),
+        modifier = modifier,
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val style =
+                (if (inMiniplayer) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium).copy(
+                    fontWeight = FontWeight.Bold,
+                    textAlign = LyricsUtils.textAlignment(Settings.shared.activeLyricsTextPosition),
+                )
+            val reservedLineHeight = with(LocalDensity.current) { style.lineHeight.toDp() * 2 }
+            Surface(
+                color = if (inMiniplayer) Color.Transparent else Color.Black.copy(alpha = 0.3f),
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AnimatedContent(
+                        targetState = Triple(currentLine, lineEndTime, shownGapRange),
+                        transitionSpec = {
+                            (fadeIn(animationSpec = tween(400)) togetherWith fadeOut(animationSpec = tween(400)))
+                                .using(null)
+                        },
+                        contentAlignment = Alignment.Center,
+                        label = "activeLyricLineSwitch",
+                        modifier = Modifier.sizeIn(minHeight = reservedLineHeight).wrapContentHeight(Alignment.CenterVertically),
+                    ) { (line, displayedLineEndTime, gap) ->
+                        if (gap != null) {
+                            val (gapStart, gapEnd) = gap
+                            val smoothPosition =
+                                rememberSmoothLyricsPositionState(
+                                    positionFlow = PlayerState.playbackPosition,
+                                    positionReader = PlayerState::currentMediaPositionMs,
+                                    playbackSpeed = playbackSpeed,
+                                    isPlaying = isPlaying,
+                                    songId = PlayerState.currentTrack?.id,
+                                    isCasting = castStatus.first,
+                                    isBuffering = castStatus.second,
+                                )
+                            val effectiveOffsetMs =
+                                LyricsUtils.combinedLyricsOffsetMs(timingOffsetMs, Settings.shared.globalLyricsOffsetMs)
+                            WavyCircularProgressIndicator(
+                                progress = {
+                                    val position = LyricsUtils.lyricsPositionForOffset(smoothPosition.longValue, effectiveOffsetMs)
+                                    ((position - gapStart).toFloat() / (gapEnd - gapStart)).coerceIn(0f, 1f)
+                                },
+                                animate = isPlaying,
+                                color = textColor,
+                                trackColor = textColor.copy(alpha = 0.4f),
+                                modifier = Modifier.size(32.dp),
+                            )
+                        } else if (line != null) {
+                            val isActive by remember(line, displayedLineEndTime, lyricsPositionState) {
+                                derivedStateOf(structuralEqualityPolicy()) { lyricsPositionState.value in line.time..displayedLineEndTime }
+                            }
+                            ActiveLyricsLineContent(
+                                entry = line,
+                                isActive = isActive,
+                                positionProvider = { lyricsPositionState.value },
+                                lineEndTimeMs = displayedLineEndTime,
+                                isPlaying = isPlaying,
+                                textColor = textColor,
+                                lyricStyle = style,
+                                textMeasurer = rememberTextMeasurer(),
+                                maxLines = 2,
+                                alignment = LyricsUtils.textAlignment(Settings.shared.activeLyricsTextPosition),
+                                fillWidth = false,
+                                mainLineOnly = inMiniplayer,
+                                mainLineAutoSize =
+                                    if (inMiniplayer) {
+                                        TextAutoSize.StepBased(
+                                            minFontSize = MaterialTheme.typography.titleSmall.fontSize,
+                                            maxFontSize = style.fontSize,
+                                        )
+                                    } else {
+                                        null
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

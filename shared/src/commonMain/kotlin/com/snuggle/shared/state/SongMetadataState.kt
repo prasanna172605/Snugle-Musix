@@ -1,0 +1,251 @@
+package com.snuggle.shared.state
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import com.snuggle.shared.db.MusicDatabase
+import com.snuggle.shared.model.ArtistTiny
+import com.snuggle.shared.model.SongItem
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+internal data class SongDisplayMetadata(
+    val canonicalTitle: String,
+    val canonicalArtists: List<ArtistTiny>,
+    val customTitle: String?,
+    val customArtist: String?,
+    val replacedCanonicalTitle: String? = null,
+    val replacedCanonicalArtists: List<ArtistTiny>? = null,
+)
+
+object SongMetadataState {
+    private data class MetadataSnapshot(
+        val loaded: Boolean = false,
+        val values: Map<String, SongDisplayMetadata> = emptyMap(),
+        val durations: Map<String, Long> = emptyMap(),
+        val libraryMemberships: Map<String, Boolean> = emptyMap(),
+    )
+
+    private val mutableSnapshot = MutableStateFlow(MetadataSnapshot())
+    private val snapshot: StateFlow<MetadataSnapshot> = mutableSnapshot.asStateFlow()
+    private val boundDatabase = MutableStateFlow<MusicDatabase?>(null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val listeningTimeChanges =
+        boundDatabase
+            .flatMapLatest { database ->
+                database
+                    ?.dao()
+                    ?.songPlayTimes()
+                    ?.distinctUntilChanged()
+                    ?.map { rows -> rows.associate { it.id to it.totalPlayTime } }
+                    ?: flowOf(emptyMap())
+            }.distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
+
+    @Composable
+    fun listeningTimes(enabled: Boolean): Map<String, Long> =
+        if (enabled) listeningTimeChanges.collectAsState(emptyMap()).value else emptyMap()
+
+    suspend fun listeningTimesSnapshot(enabled: Boolean): Map<String, Long> = if (enabled) listeningTimeChanges.first() else emptyMap()
+
+    private val snapshotLock = SynchronizedObject()
+    private val _revision = MutableStateFlow(0L)
+    val revision: StateFlow<Long> = _revision.asStateFlow()
+    private var database: MusicDatabase? = null
+    private var collectionJob: Job? = null
+    private var bindingGeneration = 0L
+
+    fun bind(
+        database: MusicDatabase,
+        scope: CoroutineScope,
+    ) {
+        if (this.database === database && collectionJob?.isActive == true) return
+        collectionJob?.cancel()
+        val generation =
+            synchronized(snapshotLock) {
+                this.database = database
+                mutableSnapshot.value = MetadataSnapshot()
+                boundDatabase.value = database
+                ++bindingGeneration
+            }
+        collectionJob =
+            // Desktop's application scope runs on Main; building these maps for a large library must not.
+            scope.launch(Dispatchers.Default) {
+                database
+                    .dao()
+                    .songMetadataValues()
+                    .distinctUntilChanged()
+                    .map { rows ->
+                        val metadata = rows.filter { it.customTitle != null || it.customArtist != null }.groupBy { it.id }
+                        MetadataSnapshot(
+                            loaded = true,
+                            values =
+                                metadata.mapValues { (_, artists) ->
+                                    val song = artists.first()
+                                    SongDisplayMetadata(
+                                        canonicalTitle = song.title,
+                                        canonicalArtists =
+                                            artists.mapNotNull { artist ->
+                                                artist.artistName?.let { name ->
+                                                    ArtistTiny(
+                                                        artist.artistId.takeUnless { artist.artistIsLocal == true },
+                                                        name,
+                                                        artist.artistThumbnail,
+                                                    )
+                                                }
+                                            },
+                                        customTitle = song.customTitle,
+                                        customArtist = song.customArtist,
+                                    )
+                                },
+                            durations = rows.filter { it.duration > 0L }.associate { it.id to it.duration },
+                            libraryMemberships = rows.associate { it.id to it.inLibrary },
+                        )
+                    }.collect { collected ->
+                        synchronized(snapshotLock) {
+                            if (generation != bindingGeneration || this@SongMetadataState.database !== database) return@synchronized
+                            val reset =
+                                snapshot.value.values.mapValues { (_, value) ->
+                                    value.copy(customTitle = null, customArtist = null)
+                                }
+                            val updated = collected.copy(values = reset + collected.values)
+                            if (snapshot.value != updated) {
+                                mutableSnapshot.value = updated
+                                _revision.value++
+                            }
+                        }
+                    }
+            }
+        collectionJob?.invokeOnCompletion {
+            synchronized(snapshotLock) {
+                if (generation == bindingGeneration && this.database === database) {
+                    this.database = null
+                    mutableSnapshot.value = MetadataSnapshot()
+                    boundDatabase.value = null
+                    _revision.value++
+                }
+            }
+        }
+    }
+
+    fun publish(
+        database: MusicDatabase,
+        song: SongItem,
+        replacedSong: SongItem? = null,
+    ) {
+        synchronized(snapshotLock) {
+            if (this.database !== database) return@synchronized
+            val previous =
+                snapshot.value.values[song.id]
+                    ?: replacedSong?.embeddedMetadata(replacedSong.customTitle, replacedSong.customArtist)
+            val metadata = song.embeddedMetadata(song.customTitle, song.customArtist)
+            val published =
+                if (metadata.customTitle == null && metadata.customArtist == null && previous != null) {
+                    val canonicalChanged =
+                        previous.canonicalTitle != metadata.canonicalTitle ||
+                            previous.canonicalArtists != metadata.canonicalArtists
+                    metadata.copy(
+                        replacedCanonicalTitle = if (canonicalChanged) previous.canonicalTitle else previous.replacedCanonicalTitle,
+                        replacedCanonicalArtists = if (canonicalChanged) previous.canonicalArtists else previous.replacedCanonicalArtists,
+                    )
+                } else {
+                    metadata
+                }
+            mutableSnapshot.update { it.copy(values = it.values + (song.id to published)) }
+            _revision.value++
+        }
+    }
+
+    @Composable
+    fun displayed(song: SongItem): SongItem = apply(song, snapshot.collectAsState().value)
+
+    fun apply(song: SongItem): SongItem = apply(song, synchronized(snapshotLock) { snapshot.value })
+
+    private fun apply(
+        song: SongItem,
+        current: MetadataSnapshot,
+    ): SongItem {
+        val metadata =
+            current.values[song.id]
+                ?: song.embeddedMetadata(
+                    customTitle = song.customTitle.takeUnless { current.loaded },
+                    customArtist = song.customArtist.takeUnless { current.loaded },
+                )
+        val displayed = song.withStoredMetadata(metadata)
+        val duration = song.duration?.takeIf { it > 0L } ?: current.durations[song.id]
+        return if (displayed.duration == duration) displayed else displayed.copy(duration = duration)
+    }
+
+    @Composable
+    fun isInLibraryAsState(song: SongItem): Boolean = isInLibrary(song, snapshot.collectAsState().value)
+
+    fun isInLibrary(song: SongItem): Boolean = isInLibrary(song, synchronized(snapshotLock) { snapshot.value })
+
+    private fun isInLibrary(
+        song: SongItem,
+        current: MetadataSnapshot,
+    ): Boolean {
+        // History and playlist caching create rows without inLibrary, so only a saved row adds to the remote token.
+        return current.libraryMemberships[song.id] == true || song.libraryRemoveToken != null
+    }
+}
+
+private fun SongItem.embeddedMetadata(
+    customTitle: String?,
+    customArtist: String?,
+): SongDisplayMetadata =
+    SongDisplayMetadata(
+        canonicalTitle = canonicalTitle ?: title,
+        canonicalArtists = canonicalArtists ?: artists,
+        customTitle = customTitle,
+        customArtist = customArtist,
+    )
+
+internal fun SongItem.withStoredMetadata(metadata: SongDisplayMetadata): SongItem {
+    if (metadata.customTitle == null && metadata.customArtist == null) {
+        val incoming = embeddedMetadata(customTitle = null, customArtist = null)
+        val isReplacedPayload =
+            incoming.canonicalTitle == metadata.replacedCanonicalTitle &&
+                incoming.canonicalArtists == metadata.replacedCanonicalArtists
+        if (!isReplacedPayload) return withCustomMetadata(incoming)
+    }
+    return withCustomMetadata(metadata)
+}
+
+internal fun SongItem.withCustomMetadata(metadata: SongDisplayMetadata): SongItem {
+    val artistName = metadata.customArtist?.takeIf(String::isNotBlank)
+    val title = metadata.customTitle?.takeIf(String::isNotBlank) ?: metadata.canonicalTitle
+    val artists =
+        artistName?.let { name ->
+            listOf(metadata.canonicalArtists.firstOrNull()?.copy(name = name) ?: ArtistTiny(null, name))
+        } ?: metadata.canonicalArtists
+    if (this.title == title && this.artists == artists && customTitle == metadata.customTitle &&
+        customArtist == metadata.customArtist && canonicalTitle == metadata.canonicalTitle &&
+        canonicalArtists == metadata.canonicalArtists
+    ) {
+        return this
+    }
+    return copy(
+        title = title,
+        artists = artists,
+        customTitle = metadata.customTitle,
+        customArtist = metadata.customArtist,
+        canonicalTitle = metadata.canonicalTitle,
+        canonicalArtists = metadata.canonicalArtists,
+    )
+}

@@ -1,0 +1,183 @@
+{
+  "reflection": [
+    {
+      "type": "com.snuggle.desktop.input.MacEventTapCallback",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.snuggle.desktop.input.MacOsPhysicalKeyCapture$callback$1",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.snuggle.desktop.input.MacCoreGraphics",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.input.MacCoreGraphics"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.input.MacCoreFoundation",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.input.MacCoreFoundation"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.utils.NativeMemoryTrimmer$MacAllocator",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.utils.MacMenuBarTemplateHelper$LibDispatch",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.snuggle.desktop.utils.MacMenuBarTemplateHelper$LibObjC",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.utils.NativeMemoryTrimmer$MacAllocator"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.utils.MacMenuBarTemplateHelper$LibDispatch"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.snuggle.desktop.utils.MacMenuBarTemplateHelper$LibObjC"
+        ]
+      }
+    },
+    {
+      "type": "com.snuggle.desktop.utils.MacMenuBarTemplateHelper$DispatchCallback",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "com.snuggle.desktop.utils.MacMenuBarTemplateHelper$MenuWillOpenCallback",
+      "jniAccessible": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "org.jetbrains.skiko.renderer.MetalRenderer",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "onOcclusionStateChanged",
+          "parameterTypes": [
+            "boolean"
+          ]
+        },
+        {
+          "name": "onLiveResizeStarted",
+          "parameterTypes": []
+        },
+        {
+          "name": "onLiveResizeEnded",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.skiko.RenderExceptionsHandler",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "throwException",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.lwawt.macosx.CTrayIcon",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "handleMouseEvent",
+          "parameterTypes": [
+            "sun.lwawt.macosx.NSEvent"
+          ]
+        },
+        {
+          "name": "getPopupMenuModel",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.lwawt.macosx.CMenuItem",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "handleAction",
+          "parameterTypes": [
+            "long",
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.lwawt.macosx.CCheckboxMenuItem",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "handleAction",
+          "parameterTypes": [
+            "boolean"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.lwawt.macosx.CPopupMenu",
+      "jniAccessible": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": "com.sun.jna.platform.unix.LibC",
+      "jniAccessible": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "allDeclaredConstructors": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.sun.jna.platform.unix.LibC"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+name: Build Snuggle Musix KMP
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build Android Debug APK
+        run: ./gradlew :androidApp:assembleDebug --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snuggle-musix-android-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+
+  desktop-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build Windows Distributable & MSI
+        run: ./gradlew :desktopApp:createDistributable :desktopApp:packageMsi --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snuggle-musix-windows
+          path: |
+            desktopApp/build/compose/binaries/main/app/**
+            desktopApp/build/compose/binaries/main/msi/*.msi
+
+  desktop-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build macOS DMG
+        run: ./gradlew :desktopApp:packageDmg --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snuggle-musix-macos
+          path: desktopApp/build/compose/binaries/main/dmg/*.dmg
+
+  desktop-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build Linux DEB
+        run: ./gradlew :desktopApp:packageDeb --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snuggle-musix-linux
+          path: desktopApp/build/compose/binaries/main/deb/*.deb
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build iOS Framework & Unsigned IPA
+        run: |
+          ./gradlew :shared:linkReleaseFrameworkIosArm64 --console=plain
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release -sdk iphoneos -derivedDataPath iosApp/build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p iosApp/ipa_out/Payload
+          cp -R iosApp/build/Build/Products/Release-iphoneos/*.app iosApp/ipa_out/Payload/
+          cd iosApp/ipa_out && zip -r ../SnuggleMusix-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snuggle-musix-ios
+          path: iosApp/SnuggleMusix-unsigned.ipa

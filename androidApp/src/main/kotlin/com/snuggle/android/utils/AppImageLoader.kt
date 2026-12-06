@@ -1,0 +1,103 @@
+@file:OptIn(ExperimentalCoilApi::class)
+
+/**
+ * Metrolist Project (C) 2026
+ * Licensed under GPL-3.0 | See git history for contributors
+ */
+
+package com.snuggle.android.utils
+
+import android.content.Context
+import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
+import coil3.intercept.Interceptor
+import coil3.memory.MemoryCache
+import coil3.network.DeDupeConcurrentRequestStrategy
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.CachePolicy
+import coil3.request.ImageResult
+import coil3.request.SuccessResult
+import com.snuggle.android.playback.DownloadedArtwork
+import com.snuggle.shared.network.ArtworkResponseSizeLimitInterceptor
+import com.snuggle.shared.network.PublicArtworkDns
+import com.snuggle.shared.network.sharedOkHttpClient
+import com.snuggle.shared.settings.Settings
+import com.snuggle.shared.storage.ResizableImageDiskCache
+import com.snuggle.shared.utils.ArtworkSizingInterceptor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okio.Path.Companion.toPath
+import java.util.concurrent.TimeUnit
+
+fun createAppImageLoader(context: Context): ImageLoader {
+    val appContext = context.applicationContext
+    val maxImageCacheSize = Settings.shared.maxImageCacheSize
+    val memoryCacheRatio = 0.25
+    val okHttpClient =
+        sharedOkHttpClient
+            .newBuilder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .dns(PublicArtworkDns)
+            .addNetworkInterceptor(ArtworkResponseSizeLimitInterceptor)
+            .build()
+
+    lateinit var imageLoader: ImageLoader
+    imageLoader =
+        ImageLoader
+            .Builder(appContext)
+            .components {
+                add(DownloadedArtworkFallbackInterceptor(appContext))
+                add(ArtworkSizingInterceptor { imageLoader })
+                add(
+                    OkHttpNetworkFetcherFactory(
+                        concurrentRequestStrategy = { DeDupeConcurrentRequestStrategy() },
+                        callFactory = { okHttpClient },
+                    ),
+                )
+            }.memoryCache {
+                MemoryCache
+                    .Builder()
+                    .maxSizeBytes((Runtime.getRuntime().maxMemory() * memoryCacheRatio).toLong())
+                    .build()
+            }.diskCache {
+                ResizableImageDiskCache(
+                    appContext.cacheDir
+                        .resolve("coil")
+                        .absolutePath
+                        .toPath(),
+                    maxImageCacheSize * 1024 * 1024L,
+                )
+            }.diskCachePolicy(CachePolicy.ENABLED)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .build()
+    return imageLoader
+}
+
+private class DownloadedArtworkFallbackInterceptor(
+    context: Context,
+) : Interceptor {
+    private val artwork = DownloadedArtwork(context)
+
+    override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
+        val request = chain.request
+        val url = request.data as? String ?: return chain.proceed()
+        if (!url.startsWith("https://")) return chain.proceed()
+
+        val result = chain.proceed()
+        if (result is SuccessResult) return result
+        val file = withContext(Dispatchers.IO) { artwork.file(url).takeIf { it.length() > 0 } } ?: return result
+        val fallback =
+            chain
+                .withRequest(
+                    request
+                        .newBuilder()
+                        .data(file)
+                        .memoryCacheKey(null as String?)
+                        .diskCacheKey(null)
+                        .build(),
+                ).proceed()
+        return if (fallback is SuccessResult) fallback.copy(request = request) else result
+    }
+}
