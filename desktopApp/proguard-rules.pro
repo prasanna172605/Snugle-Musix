@@ -1,0 +1,14 @@
+-dontobfuscate
+-dontwarn **
+-ignorewarnings
+
+-keep class snuggle.musix.** { *; }
+-keep class com.music.** { *; }
+-keep class uk.co.caprica.vlcj.** { *; }
+-keep class com.sun.jna.** { *; }
+-keep class org.jetbrains.skia.** { *; }
+-keep class org.jetbrains.skiko.** { *; }
+-keep class io.ktor.** { *; }
+-keep class kotlinx.serialization.** { *; }
+-keep class kotlinx.coroutines.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod

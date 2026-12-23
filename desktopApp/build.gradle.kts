@@ -69,5 +69,12 @@ compose.desktop {
         upgradeUuid = "4c3b6f7e-2e21-4d8a-9b81-5f4c12a07e11"
       }
     }
+
+    buildTypes.release.proguard {
+      isEnabled.set(true)
+      obfuscate.set(false)
+      optimize.set(true)
+      configurationFiles.from(project.file("proguard-rules.pro"))
+    }
   }
 }

@@ -13,6 +13,8 @@ workflows:
         script: ./gradlew :shared:linkReleaseFrameworkIosArm64 -PenableIos=true --console=plain
       - name: Archive iOS App (Release, Unsigned)
         script: |
+          set -euo pipefail
+          rm -rf build/ios
           mkdir -p build/ios/export/Payload
           xcodebuild -project iosApp/iosApp.xcodeproj \
             -scheme iosApp \
@@ -23,7 +25,11 @@ workflows:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             archive
-          cp -R "build/ios/SnuggleMusix.xcarchive/Products/Applications/Snuggle Musix.app" build/ios/export/Payload/
-          (cd build/ios/export && zip -r "Snuggle-Musix-1.0.5-unsigned.ipa" Payload)
+          APP_PATH=$(find build/ios/SnuggleMusix.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
+          echo "Found app bundle: $APP_PATH"
+          test -d "$APP_PATH"
+          cp -R "$APP_PATH" build/ios/export/Payload/
+          (cd build/ios/export && zip -r -y "Snuggle-Musix-1.0.5-unsigned.ipa" Payload)
+          ls -lh build/ios/export/Snuggle-Musix-1.0.5-unsigned.ipa
     artifacts:
       - build/ios/export/*.ipa
