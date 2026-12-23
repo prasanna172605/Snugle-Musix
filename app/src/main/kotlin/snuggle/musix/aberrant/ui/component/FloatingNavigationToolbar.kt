@@ -1,0 +1,903 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package snuggle.musix.aberrant.ui.component
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarScrollBehavior
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
+import snuggle.musix.aberrant.R
+import snuggle.musix.aberrant.constants.MiniPlayerHeight
+import snuggle.musix.aberrant.constants.NavigationBarHeight
+import snuggle.musix.aberrant.ui.screens.Screens
+import snuggle.musix.aberrant.ui.theme.NothingRed
+import snuggle.musix.aberrant.ui.theme.NothingTextStyles
+import snuggle.musix.aberrant.ui.theme.isNothingTheme
+import snuggle.musix.aberrant.ui.theme.nothing
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FloatingNavigationToolbar(
+  items: List<Screens>,
+  pureBlack: Boolean,
+  modifier: Modifier = Modifier,
+  onFabClick: (() -> Unit)? = null,
+  fabIconRes: Int? = null,
+  fabContentDescription: String = "",
+  onShuffleClick: (() -> Unit)? = null,
+  shuffleEnabled: Boolean = false,
+  shuffleIconRes: Int? = null,
+  shuffleContentDescription: String = "",
+  onMusicRecognitionClick: (() -> Unit)? = null,
+  musicRecognitionContentDescription: String = "",
+  onAiHubClick: (() -> Unit)? = null,
+  aiHubIconRes: Int? = null,
+  aiHubContentDescription: String = "",
+  onWrappedClick: (() -> Unit)? = null,
+  scrollBehavior: FloatingToolbarScrollBehavior? = null,
+  onSearchLongClick: (() -> Unit)? = null,
+  isCollapsed: Boolean = false,
+  onExpandClick: () -> Unit = {},
+  isSelected: (Screens) -> Boolean,
+  onItemClick: (Screens, Boolean) -> Unit,
+) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
+  val toolbarContainerColor =
+    when {
+      isNothing -> tokens.surface1
+      pureBlack -> Color.Black
+      else -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+  val toolbarColors =
+    FloatingToolbarDefaults.standardFloatingToolbarColors(
+      toolbarContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+    )
+
+  val outlineColor = if (isNothing) tokens.border else MaterialTheme.colorScheme.outline
+  val glassConfig = LocalGlassEffectConfig.current
+  val useGlass = !isNothing && glassConfig.isEnabledFor(GlassComponent.NAV_BAR)
+
+  val toolbarModifier =
+    if (useGlass) {
+        androidx.compose.ui.Modifier.liquidGlass(
+            config = glassConfig,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50),
+            interactive = true,
+          )
+      } else {
+        androidx.compose.ui.Modifier.clip(
+            androidx.compose.foundation.shape.RoundedCornerShape(percent = 50),
+          )
+          .background(toolbarContainerColor)
+      }
+      .border(
+        1.dp,
+        if (isNothing) tokens.border else outlineColor.copy(alpha = 0.3f),
+        androidx.compose.foundation.shape.RoundedCornerShape(percent = 50),
+      )
+
+  val hasOverflowMenu =
+    (onShuffleClick != null && shuffleIconRes != null) ||
+      (onAiHubClick != null && aiHubIconRes != null) ||
+      onMusicRecognitionClick != null
+  val hasFabAction = onFabClick != null && fabIconRes != null
+
+  val activeScreen = items.find { isSelected(it) } ?: items.firstOrNull()
+  val density = LocalDensity.current
+  var measuredFullWidth by remember { mutableStateOf(0.dp) }
+  val collapseProgress by
+    animateFloatAsState(
+      targetValue = if (isCollapsed && activeScreen != null) 1f else 0f,
+      animationSpec =
+        androidx.compose.animation.core.spring(
+          stiffness = 500f,
+          dampingRatio = 0.9f,
+        ),
+      visibilityThreshold = 0.001f,
+      label = "navCollapseProgress",
+    )
+
+  BoxWithConstraints(
+    modifier = modifier.fillMaxWidth(),
+    contentAlignment = Alignment.BottomStart,
+  ) {
+    val showSelectedLabels = true
+    val maxAvailableWidth = maxWidth.coerceAtMost(480.dp)
+    val effectiveFullWidth =
+      if (measuredFullWidth > 0.dp) measuredFullWidth.coerceAtMost(maxAvailableWidth)
+      else maxAvailableWidth
+
+    val isMorphing = collapseProgress > 0f
+    val currentWidth = lerp(effectiveFullWidth, MiniPlayerHeight, collapseProgress)
+    val currentHeight = lerp(NavigationBarHeight, MiniPlayerHeight, collapseProgress)
+    val expandedXOffset = ((maxWidth - effectiveFullWidth) / 2f).coerceAtLeast(0.dp)
+    val currentXOffset = lerp(expandedXOffset, 0.dp, collapseProgress)
+
+    Box(
+      modifier = Modifier.fillMaxSize(),
+      contentAlignment = Alignment.BottomStart,
+    ) {
+      Box(
+        modifier =
+          (if (isMorphing) {
+              Modifier.graphicsLayer { translationX = currentXOffset.toPx() }
+                .width(currentWidth)
+                .height(currentHeight)
+            } else {
+              Modifier.graphicsLayer { translationX = expandedXOffset.toPx() }.widthIn(max = 480.dp)
+            })
+            .then(toolbarModifier),
+        contentAlignment = Alignment.CenterStart,
+      ) {
+        val expandedAlpha = (1f - collapseProgress * 2.2f).coerceIn(0f, 1f)
+        HorizontalFloatingToolbar(
+          expanded = true,
+          modifier =
+            (if (isMorphing && measuredFullWidth > 0.dp) {
+                Modifier.requiredWidth(effectiveFullWidth)
+              } else {
+                Modifier.widthIn(max = 480.dp)
+              })
+              .onGloballyPositioned { coordinates ->
+                val widthDp = with(density) { coordinates.size.width.toDp() }
+                if (!isMorphing && widthDp > MiniPlayerHeight) {
+                  measuredFullWidth = widthDp
+                }
+              }
+              .graphicsLayer { alpha = expandedAlpha },
+          colors = toolbarColors,
+          scrollBehavior = scrollBehavior,
+        ) {
+          ToolbarItemsContainer(
+            items = items,
+            pureBlack = pureBlack,
+            showSelectedLabels = showSelectedLabels,
+            onMusicRecognitionClick = onMusicRecognitionClick,
+            musicRecognitionContentDescription = musicRecognitionContentDescription,
+            isSelected = isSelected,
+            onItemClick = onItemClick,
+            hasOverflowMenu = hasOverflowMenu,
+            onShuffleClick = onShuffleClick,
+            shuffleEnabled = shuffleEnabled,
+            shuffleIconRes = shuffleIconRes,
+            onAiHubClick = onAiHubClick,
+            aiHubIconRes = aiHubIconRes,
+            aiHubContentDescription = aiHubContentDescription,
+            onWrappedClick = onWrappedClick,
+            hasFabAction = hasFabAction,
+            onFabClick = onFabClick,
+            fabIconRes = fabIconRes,
+            fabContentDescription = fabContentDescription,
+            onSearchLongClick = onSearchLongClick,
+          )
+        }
+
+        val collapsedAlpha = ((collapseProgress - 0.35f) / 0.65f).coerceIn(0f, 1f)
+        if (activeScreen != null && collapsedAlpha > 0.01f) {
+          Box(
+            modifier =
+              Modifier.fillMaxSize()
+                .then(
+                  if (isCollapsed) {
+                    Modifier.clickable(
+                      interactionSource = remember { MutableInteractionSource() },
+                      indication = LocalIndication.current,
+                      role = Role.Button,
+                      onClick = onExpandClick,
+                    )
+                  } else {
+                    Modifier
+                  },
+                )
+                .graphicsLayer {
+                  alpha = collapsedAlpha
+                  val s = 0.78f + 0.22f * collapsedAlpha
+                  scaleX = s
+                  scaleY = s
+                },
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              painter = painterResource(activeScreen.iconIdActive),
+              contentDescription = stringResource(activeScreen.titleId),
+              tint = floatingToolbarSelectedItemContentColor(pureBlack),
+              modifier = Modifier.size(24.dp),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ToolbarItemsContainer(
+  items: List<Screens>,
+  pureBlack: Boolean,
+  showSelectedLabels: Boolean,
+  onMusicRecognitionClick: (() -> Unit)?,
+  musicRecognitionContentDescription: String,
+  isSelected: (Screens) -> Boolean,
+  onItemClick: (Screens, Boolean) -> Unit,
+  hasOverflowMenu: Boolean = false,
+  onShuffleClick: (() -> Unit)? = null,
+  shuffleEnabled: Boolean = false,
+  shuffleIconRes: Int? = null,
+  onAiHubClick: (() -> Unit)? = null,
+  aiHubIconRes: Int? = null,
+  aiHubContentDescription: String = "",
+  onWrappedClick: (() -> Unit)? = null,
+  hasFabAction: Boolean = false,
+  onFabClick: (() -> Unit)? = null,
+  fabIconRes: Int? = null,
+  fabContentDescription: String = "",
+  onSearchLongClick: (() -> Unit)? = null,
+) {
+  val density = LocalDensity.current
+  val itemWidths = remember { mutableStateMapOf<Screens, Dp>() }
+  val itemPositions = remember { mutableStateMapOf<Screens, Dp>() }
+
+  val activeScreen = items.find { isSelected(it) }
+  val targetWidth = itemWidths[activeScreen] ?: 0.dp
+  val targetPosition = itemPositions[activeScreen] ?: 0.dp
+
+  val slidingPillWidth by
+    animateDpAsState(
+      targetValue = targetWidth,
+      animationSpec =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+      label = "pillWidth",
+    )
+
+  val slidingPillOffset by
+    animateDpAsState(
+      targetValue = targetPosition,
+      animationSpec =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+      label = "pillOffset",
+    )
+
+  var isDragging by remember { mutableStateOf(false) }
+  var dragOffsetPx by remember { mutableFloatStateOf(0f) }
+  var dragTargetStretch by remember { mutableFloatStateOf(1f) }
+  var dragRippleFraction by remember { mutableFloatStateOf(0.5f) }
+  val animatedStretch by
+    animateFloatAsState(
+      targetValue = if (isDragging) dragTargetStretch else 1f,
+      animationSpec = spring(stiffness = 420f, dampingRatio = 0.72f),
+      label = "toolbarPillDragStretch",
+    )
+
+  Box(
+    modifier =
+      Modifier.height(IntrinsicSize.Min)
+        .pointerInput(items, activeScreen) {
+          if (items.isEmpty()) return@pointerInput
+          awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val currentOffsetPx = with(density) { targetPosition.toPx() }
+            val currentWidthPx = with(density) { targetWidth.toPx() }
+            val touchMargin = with(density) { 10.dp.toPx() }
+            if (
+              currentWidthPx <= 0f ||
+                down.position.x < currentOffsetPx - touchMargin ||
+                down.position.x > currentOffsetPx + currentWidthPx + touchMargin
+            ) {
+              return@awaitEachGesture
+            }
+
+            var started = false
+            val dragChange =
+              awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                started = true
+                isDragging = true
+                dragOffsetPx = currentOffsetPx + overSlop
+                dragTargetStretch = 1.12f
+                dragRippleFraction =
+                  ((change.position.x - dragOffsetPx) / currentWidthPx).coerceIn(0f, 1f)
+                change.consume()
+              }
+
+            if (started && dragChange != null) {
+              val firstScreen = items.first()
+              val lastScreen = items.last()
+              val minOffsetPx = with(density) { (itemPositions[firstScreen] ?: 0.dp).toPx() }
+              val maxOffsetPx =
+                with(density) {
+                  ((itemPositions[lastScreen] ?: 0.dp) +
+                      (itemWidths[lastScreen] ?: targetWidth) -
+                      targetWidth)
+                    .coerceAtLeast(0.dp)
+                    .toPx()
+                }
+
+              val completed =
+                horizontalDrag(dragChange.id) { change ->
+                  val delta = change.positionChange().x
+                  dragOffsetPx = (dragOffsetPx + delta).coerceIn(minOffsetPx, maxOffsetPx)
+                  dragTargetStretch = 1f + (abs(delta) / 28f).coerceIn(0.04f, 0.20f)
+                  dragRippleFraction =
+                    ((change.position.x - dragOffsetPx) / currentWidthPx.coerceAtLeast(1f))
+                      .coerceIn(0f, 1f)
+                  change.consume()
+                }
+
+              if (completed) {
+                val centerX = dragOffsetPx + currentWidthPx / 2f
+                val deadzonePx = with(density) { 4.dp.toPx() }
+                val matchedScreen =
+                  items.firstOrNull { screen ->
+                    val left = with(density) { (itemPositions[screen] ?: 0.dp).toPx() }
+                    val width = with(density) { (itemWidths[screen] ?: 0.dp).toPx() }
+                    width > deadzonePx * 2 &&
+                      centerX in (left + deadzonePx)..(left + width - deadzonePx)
+                  }
+                isDragging = false
+                dragTargetStretch = 1f
+                if (matchedScreen != null && matchedScreen != activeScreen) {
+                  onItemClick(matchedScreen, false)
+                }
+              } else {
+                isDragging = false
+                dragTargetStretch = 1f
+              }
+            } else {
+              isDragging = false
+              dragTargetStretch = 1f
+            }
+          }
+        },
+  ) {
+    Box(modifier = Modifier.matchParentSize()) {
+      if (targetWidth > 0.dp) {
+        val pillShape = RoundedCornerShape(24.dp)
+        val glassConfig = LocalGlassEffectConfig.current
+        val isNothing = MaterialTheme.isNothingTheme
+        val useGlass = !isNothing && glassConfig.isEnabledFor(GlassComponent.NAV_BAR)
+        Box(
+          modifier =
+            Modifier.offset {
+                val xPx =
+                  if (isDragging) dragOffsetPx else with(density) { slidingPillOffset.toPx() }
+                IntOffset(xPx.roundToInt(), 0)
+              }
+              .width(slidingPillWidth)
+              .fillMaxHeight()
+              .then(
+                if (useGlass) {
+                  Modifier.liquidGlass(
+                    config = glassConfig,
+                    shape = pillShape,
+                    isSelectedIndicator = true,
+                    interactive = true,
+                    dragStretch = animatedStretch,
+                    dragRippleFraction = if (isDragging) dragRippleFraction else null,
+                  )
+                } else {
+                  Modifier.background(
+                    color = floatingToolbarSelectedItemContainerColor(pureBlack),
+                    shape = pillShape,
+                  )
+                },
+              ),
+        )
+      }
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      items.forEach { screen ->
+        val selected = isSelected(screen)
+        FloatingNavigationToolbarItem(
+          screen = screen,
+          selected = selected,
+          showSelectedLabel = showSelectedLabels,
+          pureBlack = pureBlack,
+          onClick = { onItemClick(screen, selected) },
+          onLongClick = if (screen == Screens.Search) onSearchLongClick else null,
+          onDoubleClick = if (screen == Screens.Search) onSearchLongClick else null,
+          modifier =
+            Modifier.onGloballyPositioned { coordinates ->
+              itemWidths[screen] = with(density) { coordinates.size.width.toDp() }
+              itemPositions[screen] = with(density) { coordinates.positionInParent().x.toDp() }
+            },
+        )
+      }
+
+      if (hasOverflowMenu) {
+        FloatingToolbarOverflowMenuButton(
+          pureBlack = pureBlack,
+          onShuffleClick = onShuffleClick,
+          shuffleEnabled = shuffleEnabled,
+          shuffleIconRes = shuffleIconRes,
+          onAiHubClick = onAiHubClick,
+          aiHubIconRes = aiHubIconRes,
+          aiHubContentDescription = aiHubContentDescription,
+          onMusicRecognitionClick = onMusicRecognitionClick,
+          musicRecognitionContentDescription = musicRecognitionContentDescription,
+          onWrappedClick = onWrappedClick,
+        )
+      } else if (hasFabAction && fabIconRes != null && onFabClick != null) {
+        FloatingToolbarFabAction(
+          pureBlack = pureBlack,
+          onClick = onFabClick,
+          iconRes = fabIconRes,
+          contentDescription = fabContentDescription,
+        )
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FloatingToolbarOverflowMenuButton(
+  pureBlack: Boolean,
+  onShuffleClick: (() -> Unit)?,
+  shuffleEnabled: Boolean,
+  shuffleIconRes: Int?,
+  onAiHubClick: (() -> Unit)?,
+  aiHubIconRes: Int?,
+  aiHubContentDescription: String,
+  onMusicRecognitionClick: (() -> Unit)? = null,
+  musicRecognitionContentDescription: String = "",
+  onWrappedClick: (() -> Unit)? = null,
+) {
+  var showSheet by rememberSaveable { mutableStateOf(false) }
+  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  val scope = rememberCoroutineScope()
+
+  Box {
+    FloatingNavigationToolbarActionItem(
+      iconRes = R.drawable.more_horiz,
+      contentDescription = stringResource(R.string.more_label),
+      pureBlack = pureBlack,
+      onClick = { showSheet = true },
+    )
+
+    if (showSheet) {
+      val isNothingSheet = MaterialTheme.isNothingTheme
+      val sheetTokens = MaterialTheme.nothing
+      ModalBottomSheet(
+        onDismissRequest = { showSheet = false },
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+        containerColor =
+          if (isNothingSheet) sheetTokens.surface1 else MaterialTheme.colorScheme.surfaceContainer,
+      ) {
+        Column(
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 32.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            text =
+              if (isNothingSheet) stringResource(R.string.more_options).uppercase()
+              else stringResource(R.string.more_options),
+            style =
+              if (isNothingSheet) {
+                NothingTextStyles.sectionHeader.copy(fontSize = 16.sp)
+              } else {
+                MaterialTheme.typography.headlineSmall.copy(
+                  fontWeight = FontWeight.Bold,
+                  letterSpacing = 0.5.sp,
+                )
+              },
+            color =
+              if (isNothingSheet) sheetTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+          )
+
+          Material3SettingsGroup(
+            compact = true,
+            items =
+              buildList {
+                if (onAiHubClick != null && aiHubIconRes != null) {
+                  add(
+                    Material3SettingsItem(
+                      title = { Text(aiHubContentDescription) },
+                      icon = painterResource(aiHubIconRes),
+                      tintIcon = false,
+                      iconShape = androidx.compose.foundation.shape.CircleShape,
+                      onClick = {
+                        scope.launch {
+                          sheetState.hide()
+                          showSheet = false
+                          onAiHubClick()
+                        }
+                      },
+                    ),
+                  )
+                }
+
+                if (onMusicRecognitionClick != null) {
+                  add(
+                    Material3SettingsItem(
+                      title = {
+                        Text(
+                          musicRecognitionContentDescription.ifEmpty {
+                            stringResource(R.string.recognition)
+                          },
+                        )
+                      },
+                      icon = painterResource(R.drawable.mic),
+                      onClick = {
+                        scope.launch {
+                          sheetState.hide()
+                          showSheet = false
+                          onMusicRecognitionClick()
+                        }
+                      },
+                    ),
+                  )
+                }
+
+                if (onShuffleClick != null && shuffleIconRes != null) {
+                  add(
+                    Material3SettingsItem(
+                      title = { Text(stringResource(R.string.shuffle)) },
+                      icon = painterResource(shuffleIconRes),
+                      trailingContent = {
+                        SnuggleSwitch(
+                          checked = shuffleEnabled,
+                          onCheckedChange = { onShuffleClick() },
+                          modifier = Modifier.scale(0.85f),
+                        )
+                      },
+                      onClick = { onShuffleClick() },
+                    ),
+                  )
+                }
+              },
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun FloatingToolbarFabAction(
+  pureBlack: Boolean,
+  onClick: (() -> Unit)?,
+  iconRes: Int?,
+  contentDescription: String,
+) {
+  if (onClick == null || iconRes == null) return
+
+  FloatingNavigationToolbarActionItem(
+    iconRes = iconRes,
+    contentDescription = contentDescription.ifEmpty { stringResource(R.string.create_playlist) },
+    pureBlack = pureBlack,
+    onClick = onClick,
+  )
+}
+
+@Composable
+private fun FloatingNavigationToolbarItem(
+  screen: Screens,
+  selected: Boolean,
+  showSelectedLabel: Boolean,
+  pureBlack: Boolean,
+  onClick: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
+  onDoubleClick: (() -> Unit)? = null,
+  modifier: Modifier = Modifier,
+) {
+  val shape = RoundedCornerShape(24.dp)
+  val showLabel = selected && showSelectedLabel
+  val transition = updateTransition(targetState = selected, label = "navItem_${screen.route}")
+
+  val contentColor by
+    transition.animateColor(
+      transitionSpec = { spring(stiffness = Spring.StiffnessMedium) },
+      label = "contentColor",
+    ) { isSelected ->
+      if (isSelected) floatingToolbarSelectedItemContentColor(pureBlack)
+      else floatingToolbarItemContentColor(pureBlack)
+    }
+
+  val iconScale by
+    transition.animateFloat(
+      transitionSpec = {
+        spring(
+          dampingRatio = Spring.DampingRatioMediumBouncy,
+          stiffness = Spring.StiffnessMediumLow,
+        )
+      },
+      label = "iconScale",
+    ) { isSelected ->
+      if (isSelected) 1.12f else 1.0f
+    }
+
+  val horizontalPadding by
+    transition.animateDp(
+      transitionSpec = {
+        spring(
+          dampingRatio = Spring.DampingRatioNoBouncy,
+          stiffness = Spring.StiffnessMediumLow,
+        )
+      },
+      label = "horizontalPadding",
+    ) { isSelected ->
+      if (isSelected && showSelectedLabel) 16.dp else 12.dp
+    }
+
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val pressScale by
+    animateFloatAsState(
+      targetValue = if (isPressed) 0.91f else 1f,
+      animationSpec =
+        spring(
+          dampingRatio = Spring.DampingRatioMediumBouncy,
+          stiffness = Spring.StiffnessMedium,
+        ),
+      label = "pressScale",
+    )
+
+  Row(
+    modifier =
+      modifier
+        .scale(pressScale)
+        .clip(shape)
+        .combinedClickable(
+          interactionSource = interactionSource,
+          indication = null,
+          role = Role.Tab,
+          onClick = onClick,
+          onDoubleClick = onDoubleClick,
+          onLongClick = onLongClick,
+        )
+        .widthIn(min = 48.dp)
+        .padding(
+          horizontal = horizontalPadding,
+          vertical = if (MaterialTheme.isNothingTheme) 8.dp else 12.dp,
+        ),
+    horizontalArrangement = Arrangement.Center,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Crossfade(
+        targetState = selected,
+        animationSpec =
+          spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+          ),
+        label = "iconCrossfade",
+        modifier = Modifier.scale(iconScale),
+      ) { isSelected ->
+        Icon(
+          painter = painterResource(if (isSelected) screen.iconIdActive else screen.iconIdInactive),
+          contentDescription = stringResource(screen.titleId),
+          tint = contentColor,
+        )
+      }
+      if (MaterialTheme.isNothingTheme && selected) {
+        Spacer(modifier = Modifier.size(2.dp))
+        Box(
+          modifier = Modifier.size(4.dp).clip(CircleShape).background(NothingRed),
+        )
+      }
+    }
+
+    AnimatedVisibility(
+      visible = showLabel,
+      enter =
+        fadeIn(
+          spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+          ),
+        ) +
+          expandHorizontally(
+            animationSpec =
+              spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+              ),
+            expandFrom = Alignment.Start,
+          ),
+      exit =
+        fadeOut(
+          spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+          ),
+        ) +
+          shrinkHorizontally(
+            animationSpec =
+              spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+              ),
+            shrinkTowards = Alignment.Start,
+          ),
+    ) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Spacer(modifier = Modifier.size(8.dp))
+        Text(
+          text =
+            if (MaterialTheme.isNothingTheme) stringResource(screen.titleId).uppercase()
+            else stringResource(screen.titleId),
+          color = contentColor,
+          style =
+            if (MaterialTheme.isNothingTheme) NothingTextStyles.monoBadge.copy(fontSize = 11.sp)
+            else MaterialTheme.typography.labelLarge,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun floatingToolbarContainerColor(pureBlack: Boolean): Color {
+  return when {
+    MaterialTheme.isNothingTheme -> MaterialTheme.nothing.surface1
+    pureBlack -> Color.Black
+    else -> MaterialTheme.colorScheme.surfaceContainer
+  }
+}
+
+@Composable
+private fun floatingToolbarFabContainerColor(pureBlack: Boolean): Color {
+  return if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.surface2
+  else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+}
+
+@Composable
+private fun floatingToolbarFabContentColor(pureBlack: Boolean): Color {
+  return if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.textPrimary
+  else MaterialTheme.colorScheme.onSurface
+}
+
+@Composable
+private fun floatingToolbarSelectedItemContainerColor(pureBlack: Boolean): Color {
+  return if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.surface2
+  else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+}
+
+@Composable
+private fun floatingToolbarSelectedItemContentColor(pureBlack: Boolean): Color {
+  return if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.textPrimary
+  else MaterialTheme.colorScheme.onSurface
+}
+
+@Composable
+private fun floatingToolbarItemContentColor(pureBlack: Boolean): Color {
+  return if (MaterialTheme.isNothingTheme) MaterialTheme.nothing.textSecondary
+  else MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+@Composable
+private fun FloatingNavigationToolbarActionItem(
+  iconRes: Int,
+  contentDescription: String,
+  pureBlack: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  val pressScale by
+    animateFloatAsState(
+      targetValue = if (isPressed) 0.91f else 1f,
+      animationSpec =
+        spring(
+          dampingRatio = Spring.DampingRatioMediumBouncy,
+          stiffness = Spring.StiffnessMedium,
+        ),
+      label = "pressScale",
+    )
+
+  Row(
+    modifier =
+      modifier
+        .scale(pressScale)
+        .clip(RoundedCornerShape(24.dp))
+        .clickable(
+          interactionSource = interactionSource,
+          indication = LocalIndication.current,
+          role = Role.Button,
+          onClick = onClick,
+        )
+        .widthIn(min = 48.dp)
+        .padding(horizontal = 12.dp, vertical = 12.dp),
+    horizontalArrangement = Arrangement.Center,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Icon(
+      painter = painterResource(iconRes),
+      contentDescription = contentDescription,
+      tint = floatingToolbarItemContentColor(pureBlack),
+    )
+  }
+}

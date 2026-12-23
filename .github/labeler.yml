@@ -1,0 +1,25 @@
+ui:
+  - changed-files:
+      - any-glob-to-any-file: 'app/src/main/kotlin/snuggle/musix/aberrant/ui/**/*'
+
+player:
+  - changed-files:
+      - any-glob-to-any-file: 'app/src/main/kotlin/snuggle/musix/aberrant/ui/player/**/*'
+      - any-glob-to-any-file: 'app/src/main/kotlin/snuggle/musix/aberrant/playback/**/*'
+
+core:
+  - changed-files:
+      - any-glob-to-any-file: 'core/**/*'
+      - any-glob-to-any-file: 'app/src/main/kotlin/snuggle/musix/aberrant/data/**/*'
+      - any-glob-to-any-file: 'app/src/main/kotlin/snuggle/musix/aberrant/viewmodels/**/*'
+
+build:
+  - changed-files:
+      - any-glob-to-any-file: 'build.gradle.kts'
+      - any-glob-to-any-file: '**/build.gradle.kts'
+      - any-glob-to-any-file: 'gradle/**/*'
+      - any-glob-to-any-file: 'gradle.properties'
+
+workflow:
+  - changed-files:
+      - any-glob-to-any-file: '.github/workflows/**/*'
