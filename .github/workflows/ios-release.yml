@@ -6,7 +6,7 @@ on:
 jobs:
   build-ios-release:
     name: Build iOS Release (1.0.5)
-    runs-on: macos-15
+    runs-on: macos-14
 
     steps:
       - name: Checkout repository
@@ -22,7 +22,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer || xcode-select -p
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
 
       - name: Compile KMP iOS Release Framework
         run: |
