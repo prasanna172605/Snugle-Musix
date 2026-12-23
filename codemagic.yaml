@@ -1,0 +1,29 @@
+workflows:
+  ios-unsigned-release:
+    name: Snuggle Musix iOS Release (1.0.5)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      java: 21
+      xcode: latest
+    scripts:
+      - name: Make gradlew executable
+        script: chmod +x gradlew
+      - name: Compile KMP iOS Release Framework
+        script: ./gradlew :shared:linkReleaseFrameworkIosArm64 -PenableIos=true --console=plain
+      - name: Archive iOS App (Release, Unsigned)
+        script: |
+          mkdir -p build/ios/export/Payload
+          xcodebuild -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath build/ios/SnuggleMusix.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive
+          cp -R "build/ios/SnuggleMusix.xcarchive/Products/Applications/Snuggle Musix.app" build/ios/export/Payload/
+          (cd build/ios/export && zip -r "Snuggle-Musix-1.0.5-unsigned.ipa" Payload)
+    artifacts:
+      - build/ios/export/*.ipa
