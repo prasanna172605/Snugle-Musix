@@ -95,7 +95,7 @@ jobs:
           fi
 
       - name: Upload iOS Release Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Snuggle-Musix-iOS-1.0.5
           path: |
