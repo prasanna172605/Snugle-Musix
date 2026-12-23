@@ -11,21 +11,22 @@ workflows:
         script: chmod +x gradlew
       - name: Compile KMP iOS Release Framework
         script: ./gradlew :shared:linkReleaseFrameworkIosArm64 -PenableIos=true --console=plain
-      - name: Archive iOS App (Release, Unsigned)
+      - name: Build iOS App & Package Unsigned IPA
         script: |
           set -euo pipefail
           rm -rf build/ios
           mkdir -p build/ios/export/Payload
           xcodebuild -project iosApp/iosApp.xcodeproj \
-            -scheme iosApp \
+            -target iosApp \
             -configuration Release \
-            -destination "generic/platform=iOS" \
-            -archivePath build/ios/SnuggleMusix.xcarchive \
+            -sdk iphoneos \
+            SYMROOT="$PWD/build/ios" \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            archive
-          APP_PATH=$(find build/ios/SnuggleMusix.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
+            build
+          APP_PATH=$(find build/ios/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
           echo "Found app bundle: $APP_PATH"
           test -d "$APP_PATH"
           cp -R "$APP_PATH" build/ios/export/Payload/
