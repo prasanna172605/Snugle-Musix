@@ -1174,7 +1174,7 @@ class SnuggleAppController(
             listenTogetherBridge.sendPlaybackAction("change_track", track, startPositionMs)
           }
           currentQueue.getOrNull(currentIndex + 1)?.let { nextTrack ->
-            scope.launch(Dispatchers.IO) { backend.prefetchAudioStream(nextTrack.id) }
+            scope.launch(Dispatchers.Default) { backend.prefetchAudioStream(nextTrack.id) }
           }
           if (_uiState.value.videoModeEnabled) {
             setVideoMode(true)
@@ -2083,7 +2083,7 @@ class SnuggleAppController(
   fun release() {
     runCatching {
       val payload = buildPersistedPayload()
-      runBlocking(Dispatchers.IO) { localStore.save(payload) }
+      runBlocking(Dispatchers.Default) { localStore.save(payload) }
     }
     connectBridge.stop()
     listenTogetherBridge.release()
