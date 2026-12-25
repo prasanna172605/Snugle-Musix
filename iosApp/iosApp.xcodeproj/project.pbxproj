@@ -216,7 +216,7 @@
 
 /* Begin XCConfigurationList section */
 		110000080000000000000001 /* Build configuration list for PBXProject "iosApp" */ = {
-			isa = XCBuildConfigurationList;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				1100000A0000000000000001 /* Debug */,
 				1100000A0000000000000002 /* Release */,
@@ -225,7 +225,7 @@
 			defaultConfigurationName = Release;
 		};
 		110000080000000000000002 /* Build configuration list for PBXNativeTarget "iosApp" */ = {
-			isa = XCBuildConfigurationList;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				1100000A0000000000000003 /* Debug */,
 				1100000A0000000000000004 /* Release */,
