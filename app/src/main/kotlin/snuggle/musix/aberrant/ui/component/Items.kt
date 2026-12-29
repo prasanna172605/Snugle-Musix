@@ -1413,7 +1413,11 @@ fun ItemThumbnail(
         modifier =
           Modifier.fillMaxSize().zIndex(1f).clip(shape).background(Color.Black.copy(alpha = 0.5f)),
       ) {
-        Icon(painter = painterResource(R.drawable.done), contentDescription = null)
+        Icon(
+          painter = painterResource(R.drawable.done),
+          contentDescription = null,
+          tint = if (isNothing && !MaterialTheme.nothing.isDark) Color.White else LocalContentColor.current,
+        )
       }
     }
 

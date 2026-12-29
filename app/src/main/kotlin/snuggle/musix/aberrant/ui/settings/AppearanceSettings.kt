@@ -212,6 +212,10 @@ fun AppearanceSettings(
     )
 
   var showAppIconDialog by rememberSaveable { mutableStateOf(false) }
+  val (launchIntroEnabled, onLaunchIntroEnabledChange) =
+    rememberPreference(snuggle.musix.aberrant.ui.intro.LaunchIntroEnabledKey, defaultValue = false)
+  val (launchIntroSound, onLaunchIntroSoundChange) =
+    rememberPreference(snuggle.musix.aberrant.ui.intro.LaunchIntroSoundKey, defaultValue = false)
   val (enableHighRefreshRate, onEnableHighRefreshRateChange) =
     rememberPreference(snuggle.musix.aberrant.constants.EnableHighRefreshRateKey, defaultValue = true)
   val (liveBlurDensity, onLiveBlurDensityChange) =
@@ -410,7 +414,7 @@ fun AppearanceSettings(
           LyricsAnimationStyle.KARAOKE -> stringResource(R.string.karaoke)
           LyricsAnimationStyle.APPLE -> stringResource(R.string.apple_music_style)
           LyricsAnimationStyle.APPLE_V2 -> stringResource(R.string.apple_music_style_letter)
-          LyricsAnimationStyle.echomusic_1 -> stringResource(R.string.echomusic_1)
+          LyricsAnimationStyle.echomusic_1 -> stringResource(R.string.snugglemusix_1)
           LyricsAnimationStyle.LYRICS_V2 -> stringResource(R.string.lyrics_v2_fluid)
           LyricsAnimationStyle.METRO_LYRICS -> stringResource(R.string.lyrics_animation_metro)
         }
@@ -1231,6 +1235,32 @@ fun AppearanceSettings(
 
                   add(
                     Material3SettingsItem(
+                      icon = painterResource(R.drawable.play),
+                      title = { Text(stringResource(R.string.launch_intro_title)) },
+                      description = { Text(stringResource(R.string.launch_intro_desc)) },
+                      trailingContent = {
+                        Switch(checked = launchIntroEnabled, onCheckedChange = onLaunchIntroEnabledChange)
+                      },
+                      onClick = { onLaunchIntroEnabledChange(!launchIntroEnabled) },
+                    ),
+                  )
+                  add(
+                    Material3SettingsItem(
+                      icon = painterResource(R.drawable.volume_up),
+                      title = { Text(stringResource(R.string.launch_intro_sound_title)) },
+                      description = { Text(stringResource(R.string.launch_intro_sound_desc)) },
+                      enabled = launchIntroEnabled,
+                      trailingContent = {
+                        Switch(checked = launchIntroSound, enabled = launchIntroEnabled,
+                          onCheckedChange = onLaunchIntroSoundChange)
+                      },
+                      onClick = {
+                        if (launchIntroEnabled) onLaunchIntroSoundChange(!launchIntroSound)
+                      },
+                    ),
+                  )
+                  add(
+                    Material3SettingsItem(
                       icon = painterResource(R.drawable.water_drop),
                       title = { Text(stringResource(R.string.liquid_glass)) },
                       description = { Text(stringResource(R.string.liquid_glass_hub_desc)) },
@@ -1562,10 +1592,10 @@ fun AppearanceSettings(
                     onClick = { onRotatingThumbnailChange(!rotatingThumbnail) },
                   ),
                   Material3SettingsItem(
-                    isHighlighted = (activeHighlightKey == stringResource(R.string.echomusic_canvas)),
+                    isHighlighted = (activeHighlightKey == stringResource(R.string.snugglemusix_canvas)),
                     icon = painterResource(R.drawable.ic_canvas),
-                    title = { Text(stringResource(R.string.echomusic_canvas)) },
-                    description = { Text(stringResource(R.string.echomusic_canvas_desc)) },
+                    title = { Text(stringResource(R.string.snugglemusix_canvas)) },
+                    description = { Text(stringResource(R.string.snugglemusix_canvas_desc)) },
                     trailingContent = {
                       Switch(
                         checked = canvasThumbnailAnimation,
@@ -1674,7 +1704,7 @@ fun AppearanceSettings(
                           LyricsAnimationStyle.GLOW -> stringResource(R.string.glow)
                           LyricsAnimationStyle.SLIDE -> stringResource(R.string.slide)
                           LyricsAnimationStyle.KARAOKE -> stringResource(R.string.karaoke)
-                          LyricsAnimationStyle.echomusic_1 -> stringResource(R.string.echomusic_1)
+                          LyricsAnimationStyle.echomusic_1 -> stringResource(R.string.snugglemusix_1)
                           LyricsAnimationStyle.APPLE -> stringResource(R.string.apple_music_style)
                           LyricsAnimationStyle.APPLE_V2 -> stringResource(R.string.apple_music_style_letter)
                           LyricsAnimationStyle.LYRICS_V2 -> stringResource(R.string.lyrics_v2_fluid)

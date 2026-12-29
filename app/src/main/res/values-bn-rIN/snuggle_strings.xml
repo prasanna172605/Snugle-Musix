@@ -100,8 +100,8 @@
     <string name="thumbnail_corner_radius_desc">অ্যালবাম কভার থাম্বনেইলের কোণার ব্যাসার্ধ পরিবর্তন করুন</string>
     <string name="crop_album_art">অ্যালবাম আর্ট ক্রপ করুন</string>
     <string name="crop_album_art_desc">ভিডিও থাম্বনেইল ক্রপ করে একটি বর্গাকার অ্যাসপেক্ট রেশিওতে রূপান্তর করুন</string>
-    <string name="echomusic_canvas">ক্যানভাস</string>
-    <string name="echomusic_canvas_desc">উপলব্ধ থাকলে অ্যানিমেটেড অ্যালবাম কভার দেখান</string>
+    <string name="snugglemusix_canvas">ক্যানভাস</string>
+    <string name="snugglemusix_canvas_desc">উপলব্ধ থাকলে অ্যানিমেটেড অ্যালবাম কভার দেখান</string>
     <string name="show_album_canvas">অ্যালবাম ক্যানভাস দেখান</string>
     <string name="show_album_canvas_desc">অ্যালবামে অ্যানিমেটেড ক্যানভাস প্রদর্শন করুন</string>
     <string name="rotating_thumbnail">ঘূর্ণায়মান থাম্বনেইল</string>
@@ -401,7 +401,7 @@
     <string name="karaoke">কারাওকে</string>
     <string name="apple_music_style">Apple Music</string>
     <string name="apple_music_style_letter">Apple Music V2 (অক্ষরে-অক্ষরে)</string>
-    <string name="echomusic_1">Snuggle Musix (ফ্লুইড)</string>
+    <string name="snugglemusix_1">Snuggle Musix (ফ্লুইড)</string>
     <string name="apple_music_lyrics_blur">Apple Music লিরিক্স ব্লার</string>
     <string name="apple_music_lyrics_blur_desc">প্রিমিয়াম ফোকাস ইফেক্টের জন্য নিষ্ক্রিয় লিরিক্স লাইনে ব্লার প্রয়োগ করুন</string>
     <string name="lyrics_v2_fluid">লিরিক্স V2 (ফ্লুইড)</string>
@@ -443,7 +443,7 @@
     <string name="wrapped_ready_title">আপনার WRAPPED প্রস্তুত!</string>
     <string name="wrapped_ready_subtitle">এই বছর আপনার পছন্দের সংগীতগুলো পুনরায় দেখার সময়।</string>
     <string name="wrapped_thank_you">শোনার জন্য ধন্যবাদ</string>
-    <string name="wrapped_special_thanks">Snuggle Musix তৈরির জন্য echodh-কে বিশেষ ধন্যবাদ</string>
+
     <string name="wrapped_close">Wrapped বন্ধ করুন</string>
     <string name="wrapped_playlist_title">আপনার %s Wrapped</string>
     <string name="wrapped_create_playlist">প্লেলিস্ট তৈরি করুন</string>
@@ -495,7 +495,7 @@
     <string name="eq_preset_dirac_game">Dirac গেম</string>
     <string name="eq_enable_title">ইকুয়ালাইজার</string>
     <string name="eq_enable_summary">পেশাদার অডিও প্রসেসিং চালু বা বন্ধ করুন</string>
-    <string name="eq_label_echo">Echo Signature</string>
+    <string name="eq_label_echo">Snuggle Signature</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
     <string name="eq_label_dirac">Dirac Audio</string>
     <string name="eq_reset">রিসেট করুন</string>
@@ -511,9 +511,9 @@
     <string name="plays">বার প্লে হয়েছে</string>
     <string name="casting_to">%s-এ কাস্ট করা হচ্ছে</string>
     <string name="progress_percent">অগ্রগতি %s%%</string>
-    <string name="listening_to_echomusic">Snuggle Musix শুনছেন</string>
+    <string name="listening_to_snugglemusix">Snuggle Musix শুনছেন</string>
     <string name="listen_on_youtube_music">YouTube Music-এ শুনুন</string>
-    <string name="visit_echomusic">Snuggle Musix ভিজিট করুন</string>
+    <string name="visit_snugglemusix">Snuggle Musix ভিজিট করুন</string>
     <string name="open">খুলুন</string>
     <string name="failed_to_create_image">ছবি তৈরি করতে ব্যর্থ হয়েছে: %s</string>
     <string name="copied_title">শিরোনাম কপি করা হয়েছে</string>
@@ -536,21 +536,21 @@
     <string name="widget_description">প্লেব্যাক নিয়ন্ত্রণসহ মিউজিক প্লেয়ার উইজেট</string>
     <string name="queue_widget_description">সারি প্রিভিউসহ মিউজিক প্লেয়ার</string>
     <string name="turntable_widget_description">প্লে এবং পছন্দ নিয়ন্ত্রণসহ বৃত্তাকার মিউজিক উইজেট</string>
-    <string name="widget_music_player">Echo Classic (৪×১)</string>
-    <string name="widget_turntable">Echo Classic Turntable (২×২)</string>
+    <string name="widget_music_player">Snuggle Classic (৪×১)</string>
+    <string name="widget_turntable">Snuggle Classic Turntable (২×২)</string>
     <string name="widget_modern_name">Snuggle Modern (৪×২)</string>
     <string name="widget_modern_desc">প্রগ্রেস বার, প্রিয় গান এবং লাইব্রেরি নিয়ন্ত্রণসহ আধুনিক প্লেয়ার</string>
-    <string name="widget_device_name">Echo Stream (৪×২)</string>
+    <string name="widget_device_name">Snuggle Stream (৪×২)</string>
     <string name="widget_device_desc">সক্রিয় প্লেব্যাক ডিভাইস এবং অডিও আউটপুট প্রদর্শনকারী আধুনিক কার্ড</string>
     <string name="widget_square_name">Snuggle Compact (২×২)</string>
     <string name="widget_square_desc">উজ্জ্বল গ্লোয়িং নিয়ন্ত্রণসহ মিনিমাল বর্গাকার প্লেয়ার</string>
     <string name="widget_showcase_name">Snuggle Showcase (৪×৪)</string>
     <string name="widget_showcase_desc">পূর্ণ আর্টওয়ার্ক ব্যানার এবং ব্র্যান্ডেড হেডারসহ প্রসারিত হিরো কার্ড</string>
-    <string name="widget_slim_name">Echo Pill (৪×১)</string>
+    <string name="widget_slim_name">Snuggle Pill (৪×১)</string>
     <string name="widget_slim_desc">লাইভ প্লেব্যাক অগ্রগতিসহ অত্যন্ত কমপ্যাক্ট অনুভূমিক স্ট্রিপ</string>
     <string name="widget_vinyl_name">Snuggle Vinyl Disc (বর্গাকার)</string>
     <string name="widget_vinyl_desc">টোনআর্ম এবং ফ্রস্টেড ডার্ক গ্লাসসহ বাস্তবসম্মত স্পিনিং ভিনাইল টার্নটেবল</string>
-    <string name="widget_aurora_name">Echo Aurora Studio (৪×২)</string>
+    <string name="widget_aurora_name">Snuggle Aurora Studio (৪×২)</string>
     <string name="widget_aurora_desc">সিঙ্ক্রোনাইজড লিরিক্স, ডিভাইস সুইচার এবং গ্লোয়িং নিয়ন্ত্রণসহ অরোরা গ্লাসমরফিজম কার্ড</string>
     <string name="widget_vintage_name">Snuggle Vintage Turntable (৪×২)</string>
     <string name="widget_vintage_desc">স্পিনিং ভিনাইল ডিস্ক এবং চকোলেট অ্যাকসেন্টসহ উষ্ণ পার্চমেন্ট রেট্রো টার্নটেবল</string>
@@ -815,9 +815,9 @@
     <string name="discord_rpc_preview">Rich Presence প্রিভিউ</string>
     <string name="discord_presence">উপস্থিতি</string>
     <string name="discord_connect_description">আপনি কী শুনছেন তা শেয়ার করতে Discord-এ সাইন ইন করুন</string>
-    <string name="discord_playing_echomusic">Snuggle Musix প্লে করছেন</string>
-    <string name="discord_watching_echomusic">Snuggle Musix দেখছেন</string>
-    <string name="discord_competing_echomusic">Snuggle Musix-এ প্রতিযোগিতা করছেন</string>
+    <string name="discord_playing_snugglemusix">Snuggle Musix প্লে করছেন</string>
+    <string name="discord_watching_snugglemusix">Snuggle Musix দেখছেন</string>
+    <string name="discord_competing_snugglemusix">Snuggle Musix-এ প্রতিযোগিতা করছেন</string>
     <string name="discord_activity_name">কার্যকলাপের নাম</string>
     <string name="discord_activity_name_description">কার্যকলাপের জন্য কাস্টম নাম (ডিফল্টের জন্য খালি রাখুন)</string>
     <string name="discord_advanced_mode">অ্যাডভান্সড মোড</string>
@@ -952,7 +952,7 @@
     <string name="local_songs_no_matches_title">কোনো মিল থাকা লোকাল গান নেই</string>
     <string name="local_songs_empty_desc">এই ডিভাইসে অফলাইন অডিও খুঁজে পেতে শীর্ষ বার থেকে সেটিংস খুলুন এবং একটি ডিভাইস স্ক্যান চালান।</string>
     <string name="local_songs_no_matches_desc">একটি ভিন্ন গান, শিল্পী বা অ্যালবামের নাম দিয়ে চেষ্টা করুন।</string>
-    <string name="widget_recognizer_name">Echo Recognizer (১×১)</string>
+    <string name="widget_recognizer_name">Snuggle Recognizer (১×১)</string>
     <string name="widget_recognizer_description">আপনার হোম স্ক্রিন থেকে সরাসরি চারপাশের সংগীত শনাক্ত করুন</string>
     <string name="widget_recognizer_tap_to_search">গান শনাক্ত করতে ট্যাপ করুন</string>
     <string name="widget_recognizer_listening">শোনা হচ্ছে…</string>
@@ -966,7 +966,7 @@
     <string name="widget_recognizer_channel_name">মিউজিক শনাক্তকরণ</string>
     <string name="widget_recognizer_channel_desc">উইজেট থেকে গান শনাক্ত করার সময় একটি বিজ্ঞপ্তি দেখায়</string>
     <string name="widget_recognizer_notification_text">গানটি শনাক্ত করতে অডিও রেকর্ড করা হচ্ছে…</string>
-    <string name="widget_playlists">Echo Playlists (৪×২)</string>
+    <string name="widget_playlists">Snuggle Playlists (৪×২)</string>
     <string name="widget_playlists_description">মিনি প্লেয়ার নিয়ন্ত্রণসহ প্লেলিস্ট শর্টকাট</string>
     <string name="choose_something_below">নিচে থেকে একটি নির্বাচন করুন</string>
     <string name="download_quality_title">ডাউনলোড কোয়ালিটি</string>

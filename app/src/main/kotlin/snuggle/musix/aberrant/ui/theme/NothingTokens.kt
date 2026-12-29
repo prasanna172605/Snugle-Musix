@@ -65,7 +65,7 @@ val NothingLightTokens =
     border = Color(0xFFD4D4D8),
     textPrimary = Color(0xFF000000),
     textSecondary = Color(0xFF636366),
-    textMuted = Color(0xFFAEAEB2),
+    textMuted = Color(0xFF68686C),
   )
 
 object NothingFonts {

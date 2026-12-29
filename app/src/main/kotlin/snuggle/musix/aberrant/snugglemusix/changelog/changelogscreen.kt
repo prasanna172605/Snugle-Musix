@@ -195,7 +195,7 @@ fun ChangelogScreen(
             val body = release.optString("body")
             val (description, sections) = parseMarkdownToSections(body)
             withContext(Dispatchers.Main) {
-              changelogSections = sections
+              changelogSections = sections.map { ChangelogSection(it.title, it.items) }
               updateDescription = description ?: body.takeIf { sections.isEmpty() }
               updateImage = null
               updateWarning = null

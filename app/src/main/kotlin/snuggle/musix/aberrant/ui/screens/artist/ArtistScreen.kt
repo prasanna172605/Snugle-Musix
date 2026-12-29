@@ -116,6 +116,7 @@ import snuggle.musix.aberrant.db.entities.ArtistEntity
 import snuggle.musix.aberrant.extensions.toMediaItem
 import snuggle.musix.aberrant.models.toMediaMetadata
 import snuggle.musix.aberrant.playback.queues.ListQueue
+import snuggle.musix.aberrant.playback.queues.SearchContextQueue
 import snuggle.musix.aberrant.playback.queues.YouTubeQueue
 import snuggle.musix.aberrant.ui.component.AlbumGridItem
 import snuggle.musix.aberrant.ui.component.ExpandableText
@@ -997,10 +998,15 @@ fun ArtistScreen(
                             playerConnection.togglePlayPause()
                           } else {
                             playerConnection.playQueue(
-                              YouTubeQueue(
-                                WatchEndpoint(videoId = song.id),
-                                song.toMediaMetadata(),
-                              ),
+                              if (artistPage != null && !song.isPodcastEpisode) {
+                                SearchContextQueue.fromSearch(
+                                  artistPage.artist.title, song,
+                                  artistPage.sections.flatMap { it.items },
+                                  listOf(artistPage.artist), database,
+                                )
+                              } else {
+                                YouTubeQueue(WatchEndpoint(videoId = song.id), song.toMediaMetadata())
+                              },
                             )
                           }
                         },
@@ -1045,10 +1051,15 @@ fun ArtistScreen(
                               when (item) {
                                 is SongItem ->
                                   playerConnection.playQueue(
-                                    YouTubeQueue(
-                                      WatchEndpoint(videoId = item.id),
-                                      item.toMediaMetadata(),
-                                    ),
+                                    if (artistPage != null && !item.isPodcastEpisode) {
+                                      SearchContextQueue.fromSearch(
+                                        artistPage.artist.title, item,
+                                        artistPage.sections.flatMap { it.items },
+                                        listOf(artistPage.artist), database,
+                                      )
+                                    } else {
+                                      YouTubeQueue(WatchEndpoint(videoId = item.id), item.toMediaMetadata())
+                                    },
                                   )
                                 is AlbumItem -> navController.navigate("album/${item.id}")
                                 is ArtistItem -> navController.navigate("artist/${item.id}")

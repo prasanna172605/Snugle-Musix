@@ -3,7 +3,7 @@
 <!-- Upstream InnerTune strings -->
 <!-- Do not add new features here -->
 <!-- Try to re-use strings here, but be careful on its usage e.g. verb vs noun -->
-<!-- "InnerTune" is replaced with "echomusic" -->
+<!-- "InnerTune" is replaced with "Snuggle Musix" -->
 <!-- Translators: Do not modify this file for translations, use InnerTune's Weblate instead. -->
 
 <resources>
@@ -464,7 +464,7 @@
     <string name="restore_failed">Échec de la restauration de la sauvegarde</string>
 
     <string name="discord_integration">Intégration Discord</string>
-    <string name="discord_information">echomusic utilise la bibliothèque KizzyRPC pour définir le statut de votre compte Discord. Cela implique d\'utiliser la connexion à la passerelle de Discord, ce qui peut être considéré comme une violation des conditions d\'utilisation de Discord. Toutefois, aucun cas de suspension de compte utilisateur n\'est connu pour cette raison. À utiliser à vos propres risques.\n\echomusic extraira uniquement votre jeton, et tout le reste est enregistré localement.</string>
+    <string name="discord_information">Snuggle Musix utilise la bibliothèque KizzyRPC pour définir le statut de votre compte Discord. Cela implique d\'utiliser la connexion à la passerelle de Discord, ce qui peut être considéré comme une violation des conditions d\'utilisation de Discord. Toutefois, aucun cas de suspension de compte utilisateur n\'est connu pour cette raison. À utiliser à vos propres risques.\n\Snuggle Musix extraira uniquement votre jeton, et tout le reste est enregistré localement.</string>
     <string name="dismiss">Ignorer</string>
     <string name="options">Options</string>
     <string name="preview">Aperçu</string>
@@ -559,9 +559,9 @@
     <string name="set_listenbrainz_token">Définir le jeton ListenBrainz</string>
 
     <!-- Echo Extractor Settings -->
-    <string name="youtube_decryption_settings">Echo Extractor</string>
+    <string name="youtube_decryption_settings">Snuggle Extractor</string>
     <string name="youtube_decryption_desc">Configurer les paramètres de l\'extracteur</string>
-    <string name="youtube_decryption_support">Echo Extractor</string>
+    <string name="youtube_decryption_support">Snuggle Extractor</string>
     <string name="youtube_decryption_support_desc">Extrait automatiquement les configurations de lecture YouTube. Verrouillé sur Actif.</string>
     <string name="force_update_cipher">Forcer la mise à jour des configurations</string>
     <string name="force_update_cipher_desc">Télécharger les dernières correspondances de remplacement de l\'extracteur. Limité à 3 mises à jour par jour.</string>
@@ -713,7 +713,7 @@
     <string name="display_density_desc">Gérer les paramètres de densité d\'affichage</string>
     <string name="download_quality_title_desc">Gérer les paramètres de qualité de téléchargement</string>
     <string name="downloaded_songs_desc">Gérer les paramètres des titres téléchargés</string>
-    <string name="echomusic_1_desc">Gérer les paramètres de Vivi Music (Fluide)</string>
+    <string name="snugglemusix_1_desc">Gérer les paramètres de Vivi Music (Fluide)</string>
     <string name="enable_desc">Activer ou désactiver</string>
     <string name="enable_authentication_desc">Activer ou désactiver l\'authentification</string>
     <string name="enable_dynamic_theme_desc">Activer ou désactiver le thème dynamique</string>
@@ -889,7 +889,7 @@
     <string name="scrobble_delay_minutes_desc">Gérer les paramètres Minutes de délai de scrobbling</string>
     <string name="ai_recommendations_refresh_desc">Configurer les paramètres IA pour Actualiser les recommandations</string>
     <string name="last_updated_desc">Gérer les paramètres Dernière mise à jour</string>
-    <string name="youtube_decryption_settings_desc">Gérer les paramètres Echo Extractor</string>
+    <string name="youtube_decryption_settings_desc">Gérer les paramètres Snuggle Extractor</string>
     <string name="refresh_desc">Gérer les paramètres d\'actualisation</string>
     <string name="activity_status_desc">Gérer les paramètres activity_status</string>
     <string name="platform_status_desc">Gérer les paramètres platform_status</string>
@@ -910,40 +910,40 @@
     <string name="listen_together_choose_server_desc">Gérer les paramètres Choisir un serveur</string>
 
     <!-- Echo Brain -->
-    <string name="echo_brain_analyzed_artists">Artistes analysés</string>
-    <plurals name="echo_brain_artists_mapped">
+    <string name="snuggle_taste_analyzed_artists">Artistes analysés</string>
+    <plurals name="snuggle_taste_artists_mapped">
         <item quantity="one">%1$d artiste cartographié</item>
         <item quantity="other">%1$d artistes cartographiés</item>
     </plurals>
-    <string name="echo_brain_beta">Echo Brain (Bêta)</string>
-    <string name="echo_brain_data_management">Gestion des données</string>
-    <string name="echo_brain_discovered_genres">Genres découverts</string>
-    <plurals name="echo_brain_distinct_genres_identified">
+    <string name="snuggle_taste_beta">Snuggle Brain (Bêta)</string>
+    <string name="snuggle_taste_data_management">Gestion des données</string>
+    <string name="snuggle_taste_discovered_genres">Genres découverts</string>
+    <plurals name="snuggle_taste_distinct_genres_identified">
         <item quantity="one">%1$d genre distinct identifié</item>
         <item quantity="other">%1$d genres distincts identifiés</item>
     </plurals>
-    <string name="echo_brain_enable">Activer Echo Brain</string>
-    <string name="echo_brain_enable_desc">Ajouter automatiquement des recommandations IA selon vos habitudes d\'écoute</string>
-    <string name="echo_brain_export_failed">Échec de l\'exportation</string>
-    <string name="echo_brain_export_profile">Exporter le profil</string>
-    <string name="echo_brain_export_profile_desc">Enregistrer votre carte neuronale dans un fichier</string>
-    <string name="echo_brain_import_failed_invalid_file">Échec de l\'importation : fichier invalide</string>
-    <string name="echo_brain_import_profile">Importer le profil</string>
-    <string name="echo_brain_import_profile_desc">Charger une carte neuronale enregistrée précédemment</string>
-    <string name="echo_brain_initiate">Initialiser</string>
-    <plurals name="echo_brain_interactions_tracked">
+    <string name="snuggle_taste_enable">Activer Snuggle Brain</string>
+    <string name="snuggle_taste_enable_desc">Ajouter automatiquement des recommandations IA selon vos habitudes d\'écoute</string>
+    <string name="snuggle_taste_export_failed">Échec de l\'exportation</string>
+    <string name="snuggle_taste_export_profile">Exporter le profil</string>
+    <string name="snuggle_taste_export_profile_desc">Enregistrer votre carte neuronale dans un fichier</string>
+    <string name="snuggle_taste_import_failed_invalid_file">Échec de l\'importation : fichier invalide</string>
+    <string name="snuggle_taste_import_profile">Importer le profil</string>
+    <string name="snuggle_taste_import_profile_desc">Charger une carte neuronale enregistrée précédemment</string>
+    <string name="snuggle_taste_initiate">Initialiser</string>
+    <plurals name="snuggle_taste_interactions_tracked">
         <item quantity="one">%1$d interaction suivie</item>
         <item quantity="other">%1$d interactions suivies</item>
     </plurals>
-    <string name="echo_brain_learning_level">Niveau d\'apprentissage</string>
-    <string name="echo_brain_profile_exported_successfully">Profil exporté avec succès</string>
-    <string name="echo_brain_profile_imported_successfully">Profil importé avec succès</string>
-    <string name="echo_brain_profile_statistics">Statistiques du profil</string>
-    <string name="echo_brain_reset_neural_profile">Réinitialiser le profil neuronal</string>
-    <string name="echo_brain_reset_neural_profile_desc">Cela supprimera définitivement toutes les préférences apprises. Le moteur recommencera l\'apprentissage depuis le début.</string>
-    <string name="echo_brain_reset_profile">Réinitialiser le profil</string>
-    <string name="echo_brain_reset_profile_desc">Effacer toutes les données apprises et recommencer</string>
-    <string name="echo_brain_total_interactions">Interactions totales</string>
+    <string name="snuggle_taste_learning_level">Niveau d\'apprentissage</string>
+    <string name="snuggle_taste_profile_exported_successfully">Profil exporté avec succès</string>
+    <string name="snuggle_taste_profile_imported_successfully">Profil importé avec succès</string>
+    <string name="snuggle_taste_profile_statistics">Statistiques du profil</string>
+    <string name="snuggle_taste_reset_neural_profile">Réinitialiser le profil neuronal</string>
+    <string name="snuggle_taste_reset_neural_profile_desc">Cela supprimera définitivement toutes les préférences apprises. Le moteur recommencera l\'apprentissage depuis le début.</string>
+    <string name="snuggle_taste_reset_profile">Réinitialiser le profil</string>
+    <string name="snuggle_taste_reset_profile_desc">Effacer toutes les données apprises et recommencer</string>
+    <string name="snuggle_taste_total_interactions">Interactions totales</string>
 
     <!-- Missing translations - added to fix ExtraTranslation CI -->
     <string name="add_folder">Ajouter un dossier</string>

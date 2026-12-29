@@ -109,8 +109,8 @@
     <string name="thumbnail_corner_radius_desc">Modifier le rayon d\'arrondi de la miniature de pochette d\'album</string>
     <string name="crop_album_art">Recadrer la pochette de l\'album</string>
     <string name="crop_album_art_desc">Forcer un format carré en recadrant les miniatures vidéo</string>
-    <string name="echomusic_canvas">Canvas</string>
-    <string name="echomusic_canvas_desc">Afficher les pochettes d\'album animées lorsqu\'elles sont disponibles</string>
+    <string name="snugglemusix_canvas">Canvas</string>
+    <string name="snugglemusix_canvas_desc">Afficher les pochettes d\'album animées lorsqu\'elles sont disponibles</string>
     <string name="show_album_canvas">Afficher le Canvas de l\'album</string>
     <string name="show_album_canvas_desc">Afficher un canvas animé dans l\'album</string>
     <string name="rotating_thumbnail">Miniature rotative</string>
@@ -411,7 +411,7 @@
     <string name="enable_scrobbling">Activer le scrobbling</string>
     <string name="lastfm_now_playing">Envoyer la lecture en cours</string>
     <string name="last_fm_send_likes">Envoyer les j\'aime / retraits de j\'aime</string>
-    <string name="last_fm_send_likes_description">Marquer ou démarquer les titres comme favoris sur Last.fm lorsqu\'ils sont aimés ou non aimés dans echomusic</string>
+    <string name="last_fm_send_likes_description">Marquer ou démarquer les titres comme favoris sur Last.fm lorsqu\'ils sont aimés ou non aimés dans Snuggle Musix</string>
     <string name="logging_in">Connexion en cours…</string>
 
     <string name="scrobbling_configuration">Configuration du scrobbling</string>
@@ -469,7 +469,7 @@
     <string name="karaoke">Karaoké</string>
     <string name="apple_music_style">Apple Music</string>
     <string name="apple_music_style_letter">Apple Music V2 (Lettre par lettre)</string>
-    <string name="echomusic_1">Vivi Music (Fluide)</string>
+    <string name="snugglemusix_1">Vivi Music (Fluide)</string>
     <string name="apple_music_lyrics_blur">Flou des paroles Apple Music</string>
     <string name="apple_music_lyrics_blur_desc">Appliquer un flou aux lignes de paroles inactives pour un effet de mise au point soigné</string>
     <string name="lyrics_v2_fluid">Paroles V2 (Fluide)</string>
@@ -499,19 +499,19 @@
     <string name="wrapped_total_artists_subtitle">artistes uniques</string>
     <string name="wrapped_total_songs_title">Vous avez écouté</string>
     <string name="wrapped_total_songs_subtitle">titres uniques</string>
-    <string name="wrapped_intro_title">echomusic</string>
+    <string name="wrapped_intro_title">Snuggle Musix</string>
     <string name="wrapped_intro_subtitle">il est temps de découvrir ce que vous avez écouté</string>
     <string name="wrapped_intro_button">c\'est parti !</string>
-    <string name="wrapped_end_thanks">Merci d\'avoir écouté avec echomusic !</string>
+    <string name="wrapped_end_thanks">Merci d\'avoir écouté avec Snuggle Musix !</string>
     <string name="wrapped_end_create_playlist">Créer votre playlist Rétrospective</string>
     <string name="wrapped_end_creating_playlist">Création en cours...</string>
     <string name="wrapped_end_playlist_saved">Playlist enregistrée</string>
-    <string name="wrapped_logo_content_description">Logo echomusic</string>
+    <string name="wrapped_logo_content_description">Logo Snuggle Musix</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">VOTRE RÉTROSPECTIVE EST PRÊTE !</string>
     <string name="wrapped_ready_subtitle">Il est temps de découvrir ce que vous avez aimé cette année.</string>
     <string name="wrapped_thank_you">Merci pour votre écoute</string>
-    <string name="wrapped_special_thanks">Remerciements particuliers à echodh pour la création d\'echomusic</string>
+
     <string name="wrapped_close">Fermer la rétrospective</string>
     <string name="wrapped_playlist_title">Votre Rétrospective %s</string>
     <string name="wrapped_create_playlist">Créer la playlist</string>
@@ -569,7 +569,7 @@
     <string name="eq_preset_dirac_game">Dirac Jeu</string>
     <string name="eq_enable_title">Égaliseur</string>
     <string name="eq_enable_summary">Activer ou désactiver le traitement audio professionnel</string>
-    <string name="eq_label_echo">Signature Echo</string>
+    <string name="eq_label_echo">Signature Snuggle</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
     <string name="eq_label_dirac">Dirac Audio</string>
     <string name="eq_reset">Réinitialiser</string>
@@ -587,9 +587,9 @@
     <string name="plays">lectures</string>
     <string name="casting_to">Diffusion vers %s</string>
     <string name="progress_percent">Progression %s%%</string>
-    <string name="listening_to_echomusic">Écoute sur echomusic</string>
+    <string name="listening_to_snugglemusix">Écoute sur Snuggle Musix</string>
     <string name="listen_on_youtube_music">Écouter sur YouTube Music</string>
-    <string name="visit_echomusic">Visiter echomusic</string>
+    <string name="visit_snugglemusix">Visiter Snuggle Musix</string>
     <string name="open">Ouvrir</string>
     <string name="failed_to_create_image">Échec de la création de l\'image : %s</string>
     <string name="copied_title">Titre copié</string>
@@ -606,35 +606,35 @@
     <!-- Widget strings -->
     <string name="album_art">Pochette d\'album</string>
     <string name="no_song_playing">Aucun titre en cours de lecture</string>
-    <string name="tap_to_open">Touchez pour ouvrir echomusic</string>
+    <string name="tap_to_open">Touchez pour ouvrir Snuggle Musix</string>
     <string name="previous">Précédent</string>
     <string name="play_pause">Lecture / Pause</string>
     <string name="next">Suivant</string>
     <string name="like">J\'aime</string>
     <string name="not_playing">Aucun titre en cours de lecture</string>
-    <string name="tap_to_play">Touchez pour ouvrir echomusic</string>
+    <string name="tap_to_play">Touchez pour ouvrir Snuggle Musix</string>
     <string name="widget_description">Widget de lecteur musical avec commandes de lecture</string>
     <string name="queue_widget_description">Lecteur musical avec aperçu de la file d\'attente</string>
     <string name="turntable_widget_description">Widget musical circulaire avec commandes de lecture et de j\'aime</string>
-    <string name="widget_music_player">Echo Classique (4×1)</string>
-    <string name="widget_turntable">Echo Platine Classique (2×2)</string>
+    <string name="widget_music_player">Snuggle Classique (4×1)</string>
+    <string name="widget_turntable">Snuggle Platine Classique (2×2)</string>
     <string name="widget_modern_name">Snuggle Moderne (4×2)</string>
     <string name="widget_modern_desc">Lecteur épuré avec barre de progression, favoris et commandes de bibliothèque</string>
-    <string name="widget_device_name">Echo Flux (4×2)</string>
+    <string name="widget_device_name">Snuggle Flux (4×2)</string>
     <string name="widget_device_desc">Carte moderne affichant l\'appareil de lecture actif et la sortie audio</string>
     <string name="widget_square_name">Snuggle Compact (2×2)</string>
     <string name="widget_square_desc">Lecteur carré minimaliste avec commandes lumineuses éclatantes</string>
-    <string name="widget_showcase_name">Echo Vitrine (4×4)</string>
+    <string name="widget_showcase_name">Snuggle Vitrine (4×4)</string>
     <string name="widget_showcase_desc">Carte étendue avec bannière d\'illustration complète et en-tête de marque</string>
-    <string name="widget_slim_name">Echo Pilule (4×1)</string>
+    <string name="widget_slim_name">Snuggle Pilule (4×1)</string>
     <string name="widget_slim_desc">Bande horizontale ultra-compacte avec progression de lecture en direct</string>
-    <string name="widget_vinyl_name">Echo Disque Vinyle (Carré)</string>
+    <string name="widget_vinyl_name">Snuggle Disque Vinyle (Carré)</string>
     <string name="widget_vinyl_desc">Platine vinyle réaliste en rotation avec bras de lecture et verre dépoli sombre</string>
     <string name="widget_aurora_name">Snuggle Studio Aurore (4×2)</string>
     <string name="widget_aurora_desc">Carte à effet de verre Aurore avec paroles synchronisées, sélecteur d\'appareil et commandes lumineuses</string>
-    <string name="widget_vintage_name">Echo Platine Rétro (4×2)</string>
+    <string name="widget_vintage_name">Snuggle Platine Rétro (4×2)</string>
     <string name="widget_vintage_desc">Platine rétro façon parchemin chaud avec disque vinyle en rotation et touches chocolat</string>
-    <string name="widget_adaptive_name">Echo Lecteur Adaptatif</string>
+    <string name="widget_adaptive_name">Snuggle Lecteur Adaptatif</string>
     <string name="widget_adaptive_desc">Lecteur 2-en-1 adaptatif qui s\'étend pour afficher la file d\'attente des titres à venir</string>
     <string name="widget_queue_empty">Aucun titre à venir</string>
 
@@ -825,7 +825,7 @@
     <string name="crash_share_logs">Partager les journaux</string>
     <string name="copy_logs">Copier les journaux</string>
     <string name="crash_share_title">Partager le rapport de plantage</string>
-    <string name="crash_report_subject">Rapport de plantage echomusic</string>
+    <string name="crash_report_subject">Rapport de plantage Snuggle Musix</string>
     <string name="crash_close">Fermer</string>
     <string name="crash_no_log">Aucun journal de plantage disponible</string>
 
@@ -916,9 +916,9 @@
     <string name="discord_rpc_preview">Aperçu Rich Presence</string>
     <string name="discord_presence">Présence</string>
     <string name="discord_connect_description">Connectez-vous avec Discord pour partager ce que vous écoutez</string>
-    <string name="discord_playing_echomusic">Joue sur echomusic</string>
-    <string name="discord_watching_echomusic">Regarde sur echomusic</string>
-    <string name="discord_competing_echomusic">En compétition sur echomusic</string>
+    <string name="discord_playing_snugglemusix">Joue sur Snuggle Musix</string>
+    <string name="discord_watching_snugglemusix">Regarde sur Snuggle Musix</string>
+    <string name="discord_competing_snugglemusix">En compétition sur Snuggle Musix</string>
     <string name="discord_activity_name">Nom de l\'activité</string>
     <string name="discord_activity_name_description">Nom personnalisé pour l\'activité (laisser vide pour la valeur par défaut)</string>
     <string name="discord_advanced_mode">Mode avancé</string>
@@ -978,7 +978,7 @@
 
     <string name="perm_required">Obligatoire</string>
     <string name="perm_permissions">Autorisations</string>
-    <string name="perm_intro_text">Ces autorisations sont nécessaires au bon fonctionnement d\'echomusic. Veuillez les accorder pour continuer.</string>
+    <string name="perm_intro_text">Ces autorisations sont nécessaires au bon fonctionnement d\'Snuggle Musix. Veuillez les accorder pour continuer.</string>
 
     <string name="perm_notif_title">Notifications</string>
     <string name="perm_notif_desc">Sachez immédiatement lorsqu\'un titre est en cours de lecture et contrôlez-le depuis la barre de notifications.</string>
@@ -988,7 +988,7 @@
 
     <string name="feat_discover">Découvrir</string>
     <string name="feat_features">Fonctionnalités</string>
-    <string name="feat_intro">Explorez tout ce qu\'echomusic a à offrir pour votre expérience musicale.</string>
+    <string name="feat_intro">Explorez tout ce qu\'Snuggle Musix a à offrir pour votre expérience musicale.</string>
 
     <string name="feat_lyrics_title">Paroles intelligentes</string>
     <string name="feat_lyrics_desc">Profitez de paroles synchronisées mot par mot pour des millions de titres.</string>
@@ -1012,7 +1012,7 @@
     <string name="welcome_update_status">À jour</string>
     <string name="welcome_update_intro">Garantir que vous disposez des dernières fonctionnalités et améliorations de sécurité.</string>
     <string name="welcome_checking_updates">Recherche de mises à jour…</string>
-    <string name="welcome_up_to_date">echomusic est à jour !</string>
+    <string name="welcome_up_to_date">Snuggle Musix est à jour !</string>
     <string name="welcome_update_available">Une nouvelle version est disponible : %s</string>
     <string name="welcome_everything_ready">Tout est désormais à jour</string>
     <string name="commits_title">Commits</string>
@@ -1075,7 +1075,7 @@
     <string name="local_songs_empty_desc">Ouvrez les paramètres depuis la barre supérieure et lancez une analyse de l\'appareil pour trouver les fichiers audio hors ligne sur cet appareil.</string>
     <string name="local_songs_no_matches_desc">Essayez un autre nom de titre, d\'artiste ou d\'album.</string>
     <!-- Music Recognizer Widget strings -->
-    <string name="widget_recognizer_name">Echo Reconnaissance (1×1)</string>
+    <string name="widget_recognizer_name">Snuggle Reconnaissance (1×1)</string>
     <string name="widget_recognizer_description">Identifier les morceaux diffusés autour de vous directement depuis votre écran d\'accueil</string>
     <string name="widget_recognizer_tap_to_search">Touchez pour identifier un morceau</string>
     <string name="widget_recognizer_listening">Écoute en cours…</string>
@@ -1089,7 +1089,7 @@
     <string name="widget_recognizer_channel_name">Reconnaissance musicale</string>
     <string name="widget_recognizer_channel_desc">Affiche une notification pendant l\'identification d\'un morceau depuis le widget</string>
     <string name="widget_recognizer_notification_text">Enregistrement audio pour identifier le morceau…</string>
-    <string name="widget_playlists">Echo Playlists (4×2)</string>
+    <string name="widget_playlists">Snuggle Playlists (4×2)</string>
     <string name="widget_playlists_description">Raccourcis de playlists avec commandes du mini-lecteur</string>
 
     <string name="choose_something_below">Choisissez une option ci-dessous</string>

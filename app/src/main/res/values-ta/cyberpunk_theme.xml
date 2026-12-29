@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="theme_mode_cyberpunk">சைபர்பங்க்</string>
+  <string name="theme_mode_cyberpunk_desc">நியான் வண்ணங்கள், கோண வடிவங்கள், தனித்துவத் தலைப்புகள்</string>
+  <string name="theme_mode_cyberpunk_palette_hint">இம்முறை நிலையான நியான் வண்ணங்களைப் பயன்படுத்தும். தனிப்பயன் வண்ணத்தைத் தேர்ந்தெடுத்தால் இம்முறை முடியும்.</string>
+</resources>

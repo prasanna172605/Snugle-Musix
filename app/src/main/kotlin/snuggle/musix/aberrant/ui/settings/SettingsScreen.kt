@@ -62,8 +62,8 @@ import snuggle.musix.aberrant.ui.utils.backToMain
 
 private enum class SettingsCategory(val label: String) {
   ALL("All"),
-  AUDIO("Audio & DSP"),
   ACCOUNT("Account & Sync"),
+  AUDIO("Audio & DSP"),
   PERSONALIZE("Personalize"),
   LIBRARY("Library"),
   SYSTEM("System"),
@@ -321,6 +321,17 @@ fun SettingsScreen(
         ),
       )
     }
+    if (matches("troubleshoot", "retry playback", "fix", "not playing", "loading", "account sign-in")) {
+      add(
+        Material3SettingsItem(
+          isHighlighted = (highlightKey == "Troubleshoot"),
+          icon = painterResource(R.drawable.info),
+          title = { Text("Troubleshoot") },
+          description = { Text("Retry playback or review account sign-in") },
+          onClick = { navController.navigate("settings/troubleshoot") },
+        ),
+      )
+    }
     if (
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && matches("supported links", "app linking")
     ) {
@@ -538,18 +549,6 @@ fun SettingsScreen(
       }
     } else {
       if (
-        (selectedCategory == SettingsCategory.ALL || selectedCategory == SettingsCategory.AUDIO) &&
-          audioItems.isNotEmpty()
-      ) {
-        Material3SettingsGroup(
-          title = "Audio & Playback",
-          scrollState = scrollState,
-          items = audioItems,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-      }
-
-      if (
         (selectedCategory == SettingsCategory.ALL ||
           selectedCategory == SettingsCategory.ACCOUNT) && accountItems.isNotEmpty()
       ) {
@@ -557,6 +556,18 @@ fun SettingsScreen(
           title = "Account & Sync",
           scrollState = scrollState,
           items = accountItems,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+      }
+
+      if (
+        (selectedCategory == SettingsCategory.ALL || selectedCategory == SettingsCategory.AUDIO) &&
+          audioItems.isNotEmpty()
+      ) {
+        Material3SettingsGroup(
+          title = "Audio & Playback",
+          scrollState = scrollState,
+          items = audioItems,
         )
         Spacer(modifier = Modifier.height(16.dp))
       }

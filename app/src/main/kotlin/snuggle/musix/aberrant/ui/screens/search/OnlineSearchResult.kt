@@ -81,6 +81,7 @@ import snuggle.musix.aberrant.constants.NavigationBarHeight
 import snuggle.musix.aberrant.constants.PauseSearchHistoryKey
 import snuggle.musix.aberrant.db.entities.SearchHistory
 import snuggle.musix.aberrant.models.toMediaMetadata
+import snuggle.musix.aberrant.playback.queues.SearchContextQueue
 import snuggle.musix.aberrant.playback.queues.YouTubeQueue
 import snuggle.musix.aberrant.ui.component.ChipsRow
 import snuggle.musix.aberrant.ui.component.EmptyPlaceholder
@@ -257,7 +258,18 @@ fun OnlineSearchResult(
                       playerConnection.togglePlayPause()
                     } else {
                       playerConnection.playQueue(
-                        YouTubeQueue(WatchEndpoint(videoId = item.id), item.toMediaMetadata()),
+                        if (item.isPodcastEpisode) {
+                          YouTubeQueue(WatchEndpoint(videoId = item.id), item.toMediaMetadata())
+                        } else {
+                          val summaryItems = searchSummary?.summaries.orEmpty().flatMap { it.items }
+                          SearchContextQueue.fromSearch(
+                            query = viewModel.query,
+                            seed = item,
+                            visible = if (searchFilter == null) summaryItems else itemsPage?.items.orEmpty(),
+                            context = summaryItems,
+                            database = database,
+                          )
+                        },
                       )
                     }
                   }

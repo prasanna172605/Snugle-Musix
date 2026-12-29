@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="troubleshoot_title">சிக்கல் தீர்வு</string>
+    <string name="troubleshoot_summary">பாடலை மீண்டும் இயக்கவும் அல்லது கணக்கு உள்நுழைவைச் சரிபார்க்கவும்</string>
+    <string name="troubleshoot_playback_title">இசை நின்றுவிட்டது அல்லது இயங்கவில்லை</string>
+    <string name="troubleshoot_playback_desc">உங்கள் பாடல் வரிசை, நூலகம், பதிவிறக்கங்கள் அல்லது அமைப்புகளை மாற்றாமல் தற்போதைய பிளேயரை மீண்டும் இயக்க முயற்சிக்கவும்.</string>
+    <string name="troubleshoot_fix_button">இசையைச் சரிசெய்</string>
+    <string name="troubleshoot_no_player">பிளேயர் இன்னும் தயாராகவில்லை. ஒரு பாடலைத் திறந்து மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="troubleshoot_remote">வேறொரு சாதனத்தில் இசை இயங்குகிறது. அங்கே அதை நிர்வகித்த பிறகு இங்கே மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="troubleshoot_no_song">முதலில் ஒரு பாடலைத் தேர்ந்தெடுத்து மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="troubleshoot_already_playing">இசை ஏற்கனவே இயங்குகிறது. எதுவும் மாற்றப்படவில்லை.</string>
+    <string name="troubleshoot_queue_ended">பாடல் வரிசை முடிந்துவிட்டது. தொடர வேறொரு பாடலைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="troubleshoot_retrying">இசையை மீண்டும் இயக்க முயற்சிக்கிறது…</string>
+    <string name="troubleshoot_failed">மீண்டும் இயக்க முடியவில்லை. இணைய இணைப்பையும் கணக்கு அமைப்புகளையும் சரிபார்க்கவும்.</string>
+    <string name="troubleshoot_playback_running">இசை மீண்டும் இயங்குகிறது.</string>
+    <string name="troubleshoot_unconfirmed">மீண்டும் இயக்கக் கோரிக்கை அனுப்பப்பட்டது, ஆனால் இன்னும் இசை தொடங்கவில்லை.</string>
+    <string name="troubleshoot_signin_title">கணக்கு உள்நுழைவைச் சரிபார்</string>
+    <string name="troubleshoot_signin_desc">உள்நுழைவில் சிக்கல் இருந்தால் கணக்கு அமைப்புகளைத் திறந்து, தரவை வைத்திருக்கும் வெளியேறும் விருப்பத்தைத் தேர்ந்தெடுக்கவும். பின்னர் வழக்கம்போல் உள்நுழையவும். இந்தத் திரை உள்நுழைவு அமர்வையோ தகவல்களையோ மாற்றாது. வெளியேறினால் செயலிக்குள் உள்ள பிற உலாவி அமர்வுகளும் முடிவடையலாம்.</string>
+    <string name="troubleshoot_open_account">கணக்கு அமைப்புகளைத் திற</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="troubleshoot_title">Troubleshoot</string>
+    <string name="troubleshoot_summary">Retry playback or review account sign-in</string>
+    <string name="troubleshoot_playback_title">Music is stuck or not playing</string>
+    <string name="troubleshoot_playback_desc">Retry the current local player without changing your queue, library, downloads or preferences.</string>
+    <string name="troubleshoot_fix_button">Fix playback</string>
+    <string name="troubleshoot_no_player">The player is not ready. Open a song and try again.</string>
+    <string name="troubleshoot_remote">Playback is on another device. Manage it from that device before retrying here.</string>
+    <string name="troubleshoot_no_song">Choose a song first, then retry.</string>
+    <string name="troubleshoot_already_playing">Music is already playing. Nothing was changed.</string>
+    <string name="troubleshoot_queue_ended">This queue has finished. Choose another song to continue.</string>
+    <string name="troubleshoot_retrying">Retrying playback…</string>
+    <string name="troubleshoot_failed">The local retry could not start. Check your connection and account settings.</string>
+    <string name="troubleshoot_playback_running">Playback is running again.</string>
+    <string name="troubleshoot_unconfirmed">Retry requested, but playback has not resumed yet.</string>
+    <string name="troubleshoot_signin_title">Review account sign-in</string>
+    <string name="troubleshoot_signin_desc">If your sign-in is stale, open Account settings and choose the sign-out option that keeps your data. Then sign in normally. No session or credentials are changed by this screen; signing out may end other in-app browser sessions.</string>
+    <string name="troubleshoot_open_account">Open account settings</string>
+</resources>

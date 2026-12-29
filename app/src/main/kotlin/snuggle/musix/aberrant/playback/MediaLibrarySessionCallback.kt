@@ -99,6 +99,7 @@ constructor(
   lateinit var service: MusicService
   var toggleLike: () -> Unit = {}
   var toggleStartRadio: () -> Unit = {}
+  var toggleMix: () -> Unit = {}
   var toggleLibrary: () -> Unit = {}
 
   /**
@@ -246,6 +247,7 @@ constructor(
           .buildUpon()
           .add(MediaSessionConstants.CommandToggleLike)
           .add(MediaSessionConstants.CommandToggleStartRadio)
+          .add(MediaSessionConstants.CommandToggleMix)
           .add(MediaSessionConstants.CommandToggleLibrary)
           .add(MediaSessionConstants.CommandToggleShuffle)
           .add(MediaSessionConstants.CommandToggleRepeatMode)
@@ -313,6 +315,7 @@ constructor(
     val isToggleCommand =
       customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_LIKE ||
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_START_RADIO ||
+        customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_MIX ||
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_LIBRARY ||
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_SHUFFLE ||
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_REPEAT_MODE ||
@@ -331,6 +334,12 @@ constructor(
     }
     // A button left on screen must not seek inside a song or change the podcast speed.
     if (customCommand.customAction in EPISODE_PLAYER_COMMANDS && !service.isCurrentEpisode) {
+      return Futures.immediateFuture(SessionResult(SessionError.ERROR_INVALID_STATE))
+    }
+    // A stale car button must not arm Mix without a current song.
+    if (customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_MIX &&
+      (service.isCurrentEpisode || session.player.currentMediaItem == null)
+    ) {
       return Futures.immediateFuture(SessionResult(SessionError.ERROR_INVALID_STATE))
     }
     if (isItemCommand) {
@@ -352,6 +361,7 @@ constructor(
     when (customCommand.customAction) {
       MediaSessionConstants.ACTION_TOGGLE_LIKE -> toggleLike()
       MediaSessionConstants.ACTION_TOGGLE_START_RADIO -> toggleStartRadio()
+      MediaSessionConstants.ACTION_TOGGLE_MIX -> toggleMix()
       MediaSessionConstants.ACTION_TOGGLE_LIBRARY -> toggleLibrary()
       MediaSessionConstants.ACTION_TOGGLE_SHUFFLE ->
         session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
@@ -1082,7 +1092,7 @@ constructor(
   }
 
   /**
-   * The request without "… on Echo Music": the assistant can leave the app's name, and the short
+   * The request without "… on Snuggle Musix": the assistant can leave the app's name, and the short
    * word before it, in the text it passes. The name is the app's own label, so this needs no word
    * list; the word before it is dropped only when it is short, as prepositions are.
    */

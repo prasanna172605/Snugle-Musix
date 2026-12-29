@@ -311,6 +311,9 @@ fun NavGraphBuilder.navigationBuilder(
   }
 
   composable("settings") { SettingsScreen(navController, scrollBehavior) }
+  composable("settings/troubleshoot") {
+    snuggle.musix.aberrant.ui.settings.TroubleshootSettingsScreen(navController, scrollBehavior)
+  }
   composable("blocked_artists") { BlockedArtistsScreen(navController) }
   composable("disliked_songs") { DislikedSongsScreen(navController) }
 

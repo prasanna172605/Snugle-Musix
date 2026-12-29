@@ -80,7 +80,7 @@ fun DiscordExperimental(navController: NavController) {
   val (button2CustomUrl, onButton2CustomUrlChange) =
     rememberPreference(
       key = DiscordActivityButton2CustomUrlKey,
-      defaultValue = "https://echomusic.fun",
+      defaultValue = "https://github.com/prasanna172605/Snugle-Musix",
     )
 
   Scaffold { inner ->

@@ -1,16 +1,12 @@
 package snuggle.musix.aberrant.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import snuggle.musix.aberrant.BuildConfig
@@ -36,6 +31,8 @@ import snuggle.musix.aberrant.LocalPlayerAwareWindowInsets
 import snuggle.musix.aberrant.R
 import snuggle.musix.aberrant.snugglemusix.component.UpdateInfoDialog
 import snuggle.musix.aberrant.snugglemusix.updater.SnuggleReleasePolicy
+import snuggle.musix.aberrant.snugglemusix.updater.WhatsNewDialog
+import snuggle.musix.aberrant.snugglemusix.updater.WhatsNewInfo
 import snuggle.musix.aberrant.snugglemusix.updater.checkForUpdate
 import snuggle.musix.aberrant.snugglemusix.updater.saveUpdateAvailableState
 import snuggle.musix.aberrant.snugglemusix.updater.openTimedStream
@@ -49,8 +46,6 @@ import snuggle.musix.aberrant.ui.component.IconButton
 import snuggle.musix.aberrant.ui.component.Material3SettingsGroup
 import snuggle.musix.aberrant.ui.component.Material3SettingsItem
 import snuggle.musix.aberrant.ui.utils.backToMain
-import snuggle.musix.aberrant.ui.utils.parseMarkdownToSections
-import snuggle.musix.aberrant.ui.utils.parseSimpleMarkdown
 import snuggle.musix.aberrant.ui.utils.safeOpenUri
 import org.json.JSONObject
 
@@ -80,7 +75,8 @@ fun UpdateSettings(
   var isUpdateAvailable by remember { mutableStateOf(false) }
   var apkCount by remember { mutableStateOf(getDownloadedApkCount(context)) }
   var showInfoDialog by remember { mutableStateOf(false) }
-  var releaseNotes by remember { mutableStateOf<String?>(null) }
+  var releaseNotes by remember { mutableStateOf<Pair<String, String>?>(null) }
+  var showWhatsNew by remember { mutableStateOf(false) }
 
   LaunchedEffect(Unit) {
     autoClearOldApks(context)
@@ -96,10 +92,20 @@ fun UpdateSettings(
       try {
         val json = openTimedStream(SnuggleReleasePolicy.LATEST_API).bufferedReader().use { it.readText() }
         val targetRelease = JSONObject(json)
-        releaseNotes = targetRelease.getString("body")
+        releaseNotes = targetRelease.getString("tag_name") to targetRelease.getString("body")
       } catch (e: Exception) {
         e.printStackTrace()
       }
+    }
+  }
+
+  if (showWhatsNew) {
+    releaseNotes?.let { (version, notes) ->
+      WhatsNewDialog(
+        version = version,
+        info = WhatsNewInfo(emptyList(), notes),
+        onDismiss = { showWhatsNew = false },
+      )
     }
   }
 
@@ -156,79 +162,18 @@ fun UpdateSettings(
       modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
     )
 
-    releaseNotes?.let { notes ->
-      snuggle.musix.aberrant.ui.component.PreferenceGroupTitle(title = "What's New")
-      androidx.compose.material3.Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        colors =
-          androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    releaseNotes?.let { (version, _) ->
+      Material3SettingsGroup(
+        scrollState = scrollState,
+        items = listOf(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.new_release),
+            title = { Text(stringResource(R.string.whats_new_title, version.removePrefix("b").removePrefix("v"))) },
+            description = { Text(stringResource(R.string.changelog)) },
+            onClick = { showWhatsNew = true },
           ),
-        elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 0.dp),
-      ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-          val (effectiveDescription, effectiveSections) =
-            remember(notes) { parseMarkdownToSections(notes) }
-
-          if (!effectiveDescription.isNullOrBlank()) {
-            Text(
-              text = parseSimpleMarkdown(effectiveDescription, MaterialTheme.colorScheme.primary),
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.padding(bottom = 8.dp),
-            )
-          }
-
-          if (effectiveSections.isNotEmpty()) {
-            effectiveSections.forEachIndexed { sectionIndex, section ->
-              if (section.title.isNotBlank()) {
-                Text(
-                  text = parseSimpleMarkdown(section.title, MaterialTheme.colorScheme.primary),
-                  style = MaterialTheme.typography.titleSmall,
-                  fontWeight = FontWeight.Bold,
-                  color = MaterialTheme.colorScheme.primary,
-                  modifier =
-                    Modifier.padding(
-                      top =
-                        if (sectionIndex == 0 && effectiveDescription.isNullOrBlank()) 0.dp
-                        else 10.dp,
-                      bottom = 4.dp,
-                    ),
-                )
-              }
-              section.items.forEach { item ->
-                if (item.isNotBlank()) {
-                  Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                  ) {
-                    Text(
-                      text = "•",
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = MaterialTheme.colorScheme.primary,
-                      fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                      text = parseSimpleMarkdown(item.trim(), MaterialTheme.colorScheme.primary),
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      modifier = Modifier.weight(1f),
-                    )
-                  }
-                }
-              }
-            }
-          } else if (effectiveDescription.isNullOrBlank()) {
-            Text(
-              text = parseSimpleMarkdown(notes, MaterialTheme.colorScheme.primary),
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-      }
-      Spacer(modifier = Modifier.height(16.dp))
+        ),
+      )
     }
 
     Spacer(modifier = Modifier.height(16.dp))

@@ -27,8 +27,16 @@ import com.materialkolor.score.Score
 import snuggle.musix.aberrant.constants.AppFont
 import snuggle.musix.aberrant.constants.SelectedFontKey
 import snuggle.musix.aberrant.utils.rememberPreference
+import snuggle.musix.shared.ui.components.LocalSharedIsNothingTheme
+import snuggle.musix.shared.ui.components.LocalSharedNothingTokens
+import snuggle.musix.shared.ui.components.SharedNothingDarkTokens
+import snuggle.musix.shared.ui.components.SharedNothingLightTokens
 
 val DefaultThemeColor = Color(0xFF8ECAE6)
+
+// Android and multiplatform composables must use the same selected Nothing mode.
+internal fun sharedNothingTokensFor(darkTheme: Boolean) =
+  if (darkTheme) SharedNothingDarkTokens else SharedNothingLightTokens
 
 @Composable
 fun snuggleMusixTheme(
@@ -40,6 +48,8 @@ fun snuggleMusixTheme(
   content: @Composable () -> Unit,
 ) {
   val context = LocalContext.current
+  val cyberpunkSelected by rememberPreference(CyberpunkThemeKey, defaultValue = false)
+  val isCyberpunk = CyberpunkPalette.active(cyberpunkSelected, darkTheme, isNothingTheme, isMonochrome, pureBlack)
   val selectedFontValue by rememberPreference(SelectedFontKey, AppFont.SYSTEM.value)
   val customFontPathValue by rememberPreference(snuggle.musix.aberrant.constants.CustomFontPathKey, "")
 
@@ -68,7 +78,9 @@ fun snuggleMusixTheme(
 
   // Material You system-derived palette removed: Follow system tracks light/dark mode only.
   val baseColorScheme =
-    if (isNothingTheme) {
+    if (isCyberpunk) {
+      remember { cyberpunkColorScheme() }
+    } else if (isNothingTheme) {
       remember(darkTheme) { nothingColorScheme(darkTheme) }
     } else if (isMonochrome) {
       val dynamicMono =
@@ -103,12 +115,18 @@ fun snuggleMusixTheme(
     }
 
   val activeTypography =
-    remember(isNothingTheme, brandFont) {
-      if (isNothingTheme) nothingTypography() else getTypography(brandFont)
+    remember(isNothingTheme, isCyberpunk, brandFont) {
+      when {
+        isCyberpunk -> cyberpunkTypography(getTypography(brandFont))
+        isNothingTheme -> nothingTypography()
+        else -> getTypography(brandFont)
+      }
     }
 
   val activeShapes =
-    if (isNothingTheme) {
+    if (isCyberpunk) {
+      CyberpunkShapes
+    } else if (isNothingTheme) {
       remember { nothingShapes() }
     } else {
       MaterialTheme.shapes.copy(
@@ -119,6 +137,10 @@ fun snuggleMusixTheme(
   CompositionLocalProvider(
     LocalIsNothingTheme provides isNothingTheme,
     LocalNothingTokens provides nothingTokens,
+    // Shared Home section headers and other shared components must not fall
+    // back to their default dark palette when rendered inside the Android app.
+    LocalSharedIsNothingTheme provides isNothingTheme,
+    LocalSharedNothingTokens provides sharedNothingTokensFor(darkTheme),
   ) {
     MaterialTheme(
       colorScheme = colorScheme,

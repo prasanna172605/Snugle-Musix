@@ -1217,6 +1217,15 @@ private fun SharedPlayerLivePreviewBanner(state: SharedAppearanceState) {
     SharedPlayerBgStyle.LIQUID_GLASS -> Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0xFF16161E)))
     SharedPlayerBgStyle.DEFAULT -> Brush.verticalGradient(listOf(cs.surfaceContainerHigh, cs.surfaceContainer))
   }
+  val tokens = LocalSharedNothingTokens.current
+  val lightNothingPreview =
+    LocalSharedIsNothingTheme.current &&
+      !tokens.isDark &&
+      state.playerBackground != SharedPlayerBgStyle.APPLE_MUSIC &&
+      state.playerBackground != SharedPlayerBgStyle.LIQUID_GLASS
+  val previewForeground = if (lightNothingPreview) tokens.textPrimary else Color.White
+  val previewSecondary =
+    if (lightNothingPreview) tokens.textSecondary else Color.White.copy(alpha = 0.78f)
   val buttonColor = when (state.playerButtonsStyle) {
     SharedPlayerButtonsStyle.DEFAULT -> cs.onSurface
     SharedPlayerButtonsStyle.PRIMARY -> cs.primary
@@ -1248,14 +1257,14 @@ private fun SharedPlayerLivePreviewBanner(state: SharedAppearanceState) {
         }
       }
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(state.currentTrackTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${state.playerBackground.label} · ${if (state.appleMusicInspired) "Apple Music Inspired" else "Classic"}", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f), maxLines = 1)
+        Text(state.currentTrackTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = previewForeground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("${state.playerBackground.label} · ${if (state.appleMusicInspired) "Apple Music Inspired" else "Classic"}", style = MaterialTheme.typography.bodySmall, color = previewSecondary, maxLines = 1)
         Box(
           modifier = Modifier
             .fillMaxWidth()
             .height(if (state.sliderStyle == SharedSliderStyle.SLIM) 3.dp else 5.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.25f)),
+            .background(previewForeground.copy(alpha = 0.25f)),
         ) {
           Box(
             modifier = Modifier

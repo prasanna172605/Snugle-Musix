@@ -108,7 +108,7 @@ fun PlayingIndicatorBox(
         if (androidx.compose.material3.MaterialTheme.isNothingTheme) {
           NothingDotEqualizer(
             isPlaying = true,
-            activeColor = androidx.compose.material3.MaterialTheme.nothing.textPrimary,
+            activeColor = color,
             peakColor = NothingRed,
           )
         } else {

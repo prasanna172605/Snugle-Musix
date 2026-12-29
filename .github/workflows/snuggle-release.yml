@@ -33,7 +33,7 @@ jobs:
           # the existing CI setup instead of requesting an unavailable SDK alias.
           ls "$ANDROID_HOME/platforms"
           "$sdkmanager" --install 'ndk;28.2.13676358'
-          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || "$sdkmanager" --install 'build-tools;36.0.0' 
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || "$sdkmanager" --install 'build-tools;36.0.0'
           printf '%s\n' 'android.useAndroidX=true' 'android.nonTransitiveRClass=false' 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' 'kotlin.daemon.jvmargs=-Xmx2g' 'org.gradle.parallel=false' 'org.gradle.workers.max=2' > gradle.properties
           chmod +x gradlew
       - name: Pre-fetch Robolectric test runtimes
@@ -44,7 +44,7 @@ jobs:
             curl -fsSL --retry 5 --retry-delay 3 "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/$ver/android-all-instrumented-$ver.jar" -o "$dir/android-all-instrumented-$ver.jar"
           done
       - name: Test Android
-        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest :lyrics:testDebugUnitTest :innertube:jvmTest :app:testUniversalGmsDebugUnitTest
+        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest :lyrics:testDebugUnitTest :innertube:jvmTest :playback:testDebugUnitTest :app:testUniversalGmsDebugUnitTest
       - name: Build signed Android release
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -117,12 +117,29 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          .\gradlew.bat --no-daemon --max-workers=2 :desktopApp:packageExe
+          .\gradlew.bat --no-daemon --max-workers=2 :desktopApp:createDistributable :desktopApp:packageExe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $files = @(Get-ChildItem desktopApp/build/compose/dist -Recurse -Filter '*.exe')
+          $files = @(Get-ChildItem desktopApp/build/compose/dist/main/exe -Filter '*.exe')
           if ($files.Count -ne 1 -or $files[0].Length -lt 1000000) { throw "Expected exactly one Windows installer" }
           New-Item -ItemType Directory -Path release -Force | Out-Null
           Copy-Item $files[0].FullName release/Snuggle-Musix-v1.0.6-windows-x64.exe
+      - name: Smoke test packaged Windows launcher
+        shell: pwsh
+        run: |
+          $launcher = @(Get-ChildItem desktopApp/build/compose/dist/main/app -Recurse -Filter 'Snuggle Musix.exe')
+          if ($launcher.Count -ne 1) { throw "Expected one Snuggle Musix application launcher" }
+          $proc = Start-Process -FilePath $launcher[0].FullName -WorkingDirectory $launcher[0].DirectoryName -PassThru
+          try {
+            Start-Sleep -Seconds 15
+            $proc.Refresh()
+            if ($proc.HasExited) { throw "Snuggle Musix launcher exited during startup smoke test: $($proc.ExitCode)" }
+            if ($proc.MainWindowTitle -and $proc.MainWindowTitle -ne "Snuggle Musix") {
+              throw "Unexpected window title"
+            }
+            Write-Host "Snuggle Musix packaged launcher remained running during startup smoke test."
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: snuggle-windows-v1.0.6

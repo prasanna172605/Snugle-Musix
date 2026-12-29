@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launch_intro_title">Launch intro</string>
+    <string name="launch_intro_desc">Brief Snuggle Musix logo animation on a fresh app launch.</string>
+    <string name="launch_intro_sound_title">Launch intro sound</string>
+    <string name="launch_intro_sound_desc">Play a subtle startup sound when not silenced or already listening.</string>
+</resources>

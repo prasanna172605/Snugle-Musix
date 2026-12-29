@@ -381,7 +381,7 @@ fun LyricsImageCard(
         if (showBranding) {
           Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Image(
-              painter = painterResource(id = R.drawable.ic_launcher_foreground),
+              painter = painterResource(id = R.drawable.ic_snuggle_light_circle),
               contentDescription = null,
               modifier = Modifier.size(22.dp),
             )

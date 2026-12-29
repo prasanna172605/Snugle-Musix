@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessAuto
@@ -59,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,6 +70,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,6 +88,8 @@ import snuggle.musix.aberrant.constants.SelectedThemeColorKey
 import snuggle.musix.aberrant.ui.component.NothingDottedDivider
 import snuggle.musix.aberrant.ui.component.NothingSectionHeader
 import snuggle.musix.aberrant.ui.component.NothingSwitch
+import snuggle.musix.aberrant.ui.theme.CyberpunkPalette
+import snuggle.musix.aberrant.ui.theme.CyberpunkThemeKey
 import snuggle.musix.aberrant.ui.theme.DefaultThemeColor
 import snuggle.musix.aberrant.ui.theme.NothingDarkTokens
 import snuggle.musix.aberrant.ui.theme.NothingFonts
@@ -103,6 +112,11 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     rememberPreference(IsMonochromeThemeKey, defaultValue = false)
   val (isNothingTheme, onNothingThemeChange) =
     rememberPreference(IsNothingThemeKey, defaultValue = false)
+  val (cyberpunkSelected, onCyberpunkChange) =
+    rememberPreference(CyberpunkThemeKey, defaultValue = false)
+  val isCyberpunk = CyberpunkPalette.active(
+    cyberpunkSelected, darkMode == DarkMode.ON, isNothingTheme, isMonochrome, pureBlack,
+  )
 
   val onPureBlackChange: (Boolean) -> Unit = { enabled ->
     onPureBlackChangeRaw(enabled)
@@ -114,6 +128,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
   val selectedThemeColor = Color(selectedThemeColorInt)
 
   val handleColorSelection: (Color) -> Unit = { color ->
+    onCyberpunkChange(false)
     onNothingThemeChange(false)
     onMonochromeChange(false)
     onSelectedThemeColorChange(color.toArgb())
@@ -203,6 +218,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               darkPreview = true,
               isSelected = isNothingTheme && darkMode != DarkMode.OFF,
               onClick = {
+                onCyberpunkChange(false)
                 onNothingThemeChange(true)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(true)
@@ -215,6 +231,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               darkPreview = false,
               isSelected = isNothingTheme && darkMode == DarkMode.OFF,
               onClick = {
+                onCyberpunkChange(false)
                 onNothingThemeChange(true)
                 onDarkModeChange(DarkMode.OFF)
                 onPureBlackChange(false)
@@ -231,8 +248,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.dark_theme_follow_system),
               icon = Icons.Rounded.BrightnessAuto,
-              isSelected = !isNothingTheme && darkMode == DarkMode.AUTO && !isMonochrome,
+              isSelected = !isCyberpunk && !isNothingTheme && darkMode == DarkMode.AUTO && !isMonochrome,
               onClick = {
+                onCyberpunkChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.AUTO)
                 onPureBlackChange(false)
@@ -243,8 +261,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "Light",
               icon = Icons.Rounded.LightMode,
-              isSelected = !isNothingTheme && darkMode == DarkMode.OFF && !isMonochrome,
+              isSelected = !isCyberpunk && !isNothingTheme && darkMode == DarkMode.OFF && !isMonochrome,
               onClick = {
+                onCyberpunkChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
                 onPureBlackChange(false)
@@ -261,8 +280,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               title = "Dark",
               icon = Icons.Rounded.DarkMode,
               isSelected =
-                !isNothingTheme && darkMode == DarkMode.ON && !pureBlack && !isMonochrome,
+                !isCyberpunk && !isNothingTheme && darkMode == DarkMode.ON && !pureBlack && !isMonochrome,
               onClick = {
+                onCyberpunkChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(false)
@@ -273,8 +293,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "AMOLED",
               icon = Icons.Rounded.Contrast,
-              isSelected = !isNothingTheme && pureBlack && !isMonochrome,
+              isSelected = !isCyberpunk && !isNothingTheme && pureBlack && !isMonochrome,
               onClick = {
+                onCyberpunkChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(true)
@@ -290,8 +311,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_monochrome),
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isNothingTheme && isMonochrome && !pureBlack,
+              isSelected = !isCyberpunk && !isNothingTheme && isMonochrome && !pureBlack,
               onClick = {
+                onCyberpunkChange(false)
                 onNothingThemeChange(false)
                 onMonochromeChange(true)
                 onPureBlackChange(false)
@@ -301,8 +323,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "Monochrome OLED",
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isNothingTheme && isMonochrome && pureBlack,
+              isSelected = !isCyberpunk && !isNothingTheme && isMonochrome && pureBlack,
               onClick = {
+                onCyberpunkChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onMonochromeChange(true)
@@ -310,6 +333,16 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               },
             )
           }
+          CyberpunkModeCard(
+            selected = isCyberpunk,
+            onClick = {
+              onNothingThemeChange(false)
+              onMonochromeChange(false)
+              onDarkModeChange(DarkMode.ON)
+              onPureBlackChange(false)
+              onCyberpunkChange(true)
+            },
+          )
         }
       }
 
@@ -362,16 +395,22 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
             modifier = Modifier.fillMaxWidth().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
           ) {
-            if (isNothing) {
+            if (isNothing || isCyberpunk) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
               ) {
-                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(NothingRed))
+                Box(
+                  modifier = Modifier.size(8.dp).clip(CircleShape)
+                    .background(if (isCyberpunk) Color(CyberpunkPalette.primary) else NothingRed),
+                )
                 Text(
-                  text = stringResource(R.string.theme_mode_nothing_desc),
-                  style = NothingTextStyles.body,
-                  color = tokens.textSecondary,
+                  text = stringResource(
+                    if (isCyberpunk) R.string.theme_mode_cyberpunk_palette_hint
+                    else R.string.theme_mode_nothing_desc,
+                  ),
+                  style = if (isCyberpunk) MaterialTheme.typography.bodyMedium else NothingTextStyles.body,
+                  color = if (isCyberpunk) MaterialTheme.colorScheme.onSurfaceVariant else tokens.textSecondary,
                 )
               }
             }
@@ -457,6 +496,58 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
           }
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun CyberpunkModeCard(selected: Boolean, onClick: () -> Unit) {
+  val shape = CutCornerShape(12.dp)
+  val neon = Color(CyberpunkPalette.primary)
+  val pink = Color(CyberpunkPalette.secondary)
+  Box(
+    modifier = Modifier.fillMaxWidth()
+      .clip(shape)
+      .background(Color(CyberpunkPalette.background))
+      .border(1.dp, if (selected) neon else Color(CyberpunkPalette.outline), shape)
+      .clickable(role = Role.RadioButton, onClick = onClick)
+      .semantics { this.selected = selected },
+  ) {
+    Canvas(modifier = Modifier.matchParentSize()) {
+      var y = 0f
+      while (y < size.height) {
+        drawLine(neon.copy(alpha = 0.06f), Offset(0f, y), Offset(size.width, y))
+        y += 6.dp.toPx()
+      }
+    }
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(16.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Icon(
+        Icons.Rounded.Contrast,
+        contentDescription = null,
+        tint = neon,
+      )
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          stringResource(R.string.theme_mode_cyberpunk),
+          color = neon,
+          fontFamily = FontFamily.Monospace,
+          fontWeight = FontWeight.Bold,
+          style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+          stringResource(R.string.theme_mode_cyberpunk_desc),
+          color = Color(CyberpunkPalette.muted),
+          style = MaterialTheme.typography.bodySmall,
+        )
+      }
+      Box(
+        modifier = Modifier.size(8.dp).clip(CutCornerShape(2.dp))
+          .background(if (selected) neon else pink),
+      )
     }
   }
 }

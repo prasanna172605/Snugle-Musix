@@ -598,14 +598,14 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
       "settings/player",
     ),
     SearchableSetting(
-      stringResource(R.string.echomusic_1),
-      stringResource(R.string.echomusic_1_desc),
+      stringResource(R.string.snugglemusix_1),
+      stringResource(R.string.snugglemusix_1_desc),
       "Appearance › Lyrics style",
       "settings/appearance/section/lyrics",
     ),
     SearchableSetting(
-      stringResource(R.string.echomusic_canvas),
-      stringResource(R.string.echomusic_canvas_desc),
+      stringResource(R.string.snugglemusix_canvas),
+      stringResource(R.string.snugglemusix_canvas_desc),
       "Appearance › Player style",
       "settings/appearance/section/player",
     ),
@@ -2205,7 +2205,7 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
         ),
         SearchableSetting(
           "High Quality (320kbps) Music",
-          "Visit 320kbps.echomusic.fun for setup guide",
+          "View audio quality options",
           "Extensions",
           "settings/extensions",
         ),
@@ -2429,7 +2429,7 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
           "settings/appearance/app_icon",
         ),
         SearchableSetting(
-          "Echo Cat Icon",
+          "Playful Cat Icon",
           "Playful cat launcher icon by Alarp_Svc",
           "Appearance",
           "settings/appearance/app_icon",

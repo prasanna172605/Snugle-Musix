@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_mix_turn_on">Turn Mix on</string>
+    <string name="car_mix_turn_off">Turn Mix off</string>
+</resources>

@@ -10,6 +10,8 @@ import snuggle.musix.aberrant.playback.queues.LocalAlbumRadio
 import snuggle.musix.aberrant.playback.queues.Queue
 import snuggle.musix.aberrant.playback.queues.YouTubeAlbumRadio
 import snuggle.musix.aberrant.playback.queues.YouTubeQueue
+import snuggle.musix.aberrant.playback.queues.SearchContextQueue
+import snuggle.musix.aberrant.playback.queues.keepsSearchContext
 
 fun Queue.toPersistQueue(
   title: String?,
@@ -17,6 +19,16 @@ fun Queue.toPersistQueue(
   mediaItemIndex: Int,
   position: Long,
 ): PersistQueue {
+  if (keepsSearchContext()) {
+    return PersistQueue(
+      title = title,
+      items = items,
+      mediaItemIndex = mediaItemIndex,
+      position = position,
+      queueType = QueueType.LIST,
+      queueData = QueueData.SearchContextData,
+    )
+  }
   return when (this) {
     is ListQueue ->
       PersistQueue(
@@ -72,6 +84,15 @@ fun Queue.toPersistQueue(
 }
 
 fun PersistQueue.toQueue(): Queue {
+  if (queueData is QueueData.SearchContextData) {
+    return ListQueue(
+      title = title,
+      items = items.map { it.toMediaItem() },
+      startIndex = mediaItemIndex,
+      position = position,
+      sourceKey = SearchContextQueue.SOURCE_PREFIX + "restored",
+    )
+  }
   return when (queueType) {
     is QueueType.LIST ->
       ListQueue(

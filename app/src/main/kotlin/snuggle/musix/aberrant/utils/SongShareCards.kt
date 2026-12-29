@@ -19,6 +19,8 @@ import android.text.TextUtils
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.OutputStream
+import kotlin.math.sin
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,32 +43,49 @@ internal object SongShareCards {
     AlertDialog.Builder(context)
       .setTitle(R.string.share)
       .setItems(
-        arrayOf(context.getString(originalActionLabel), context.getString(R.string.share_song_card)),
+        arrayOf(
+          context.getString(originalActionLabel),
+          context.getString(R.string.share_song_card),
+          context.getString(R.string.share_song_card_animated),
+        ),
       ) { _, index ->
         if (index == 0) shareOriginal()
         else CoroutineScope(Dispatchers.Main).launch {
+          val animated = index == 2
           try {
             val uri = withContext(Dispatchers.IO) {
               val folder = File(context.cacheDir, "song_share_cards").apply { mkdirs() }
               val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
               folder.listFiles()?.filter { it.isFile && it.lastModified() < cutoff }
                 ?.forEach { it.delete() }
-              val file = File(folder, "${UUID.randomUUID()}.png")
-              val card = render(title, artist)
+              val suffix = if (animated) "gif" else "png"
+              val file = File(folder, "${UUID.randomUUID()}.$suffix")
               try {
-                file.outputStream().use { check(card.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-              } finally {
-                card.recycle()
+                file.outputStream().buffered().use { stream ->
+                  if (animated) {
+                    writeAnimation(stream, title, artist)
+                  } else {
+                    val card = render(title, artist)
+                    try {
+                      check(card.compress(Bitmap.CompressFormat.PNG, 100, stream))
+                    } finally {
+                      card.recycle()
+                    }
+                  }
+                }
+              } catch (error: Exception) {
+                file.delete()
+                throw error
               }
               FileProvider.getUriForFile(context, "${context.packageName}.FileProvider", file)
             }
             val intent = Intent(Intent.ACTION_SEND).apply {
-              type = "image/png"
+              type = if (animated) "image/gif" else "image/png"
               putExtra(Intent.EXTRA_STREAM, uri)
               clipData = ClipData.newRawUri("Song card", uri)
               addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_song_card)))
+            context.startActivity(Intent.createChooser(intent, context.getString(if (animated) R.string.share_song_card_animated else R.string.share_song_card)))
           } catch (_: Exception) {
             Toast.makeText(context, R.string.share_song_card_failed, Toast.LENGTH_SHORT).show()
           }
@@ -76,10 +95,26 @@ internal object SongShareCards {
   }
 
   /** Bitmap-only renderer: bounded dimensions and bidi-aware wrapping for Tamil / long titles. */
-  internal fun render(title: String, artist: String): Bitmap {
-    val size = 800
+  internal fun render(title: String, artist: String): Bitmap =
+    renderFrame(title, artist, 800, null)
+
+  internal fun writeAnimation(output: OutputStream, title: String, artist: String) {
+    val size = 480
+    val frames = 10
+    MetadataGifEncoder.encode(output, size, size, frames) { frame, pixels ->
+      val card = renderFrame(title, artist, size, frame * 2.0 * Math.PI / frames)
+      try {
+        card.getPixels(pixels, 0, size, 0, 0, size, size)
+      } finally {
+        card.recycle()
+      }
+    }
+  }
+
+  private fun renderFrame(title: String, artist: String, size: Int, phase: Double?): Bitmap {
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
+    canvas.scale(size / 800f, size / 800f)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.shader = LinearGradient(0f, 0f, 800f, 800f,
       intArrayOf(Color.rgb(11, 17, 33), Color.rgb(16, 67, 105), Color.rgb(12, 20, 38)),
@@ -92,8 +127,10 @@ internal object SongShareCards {
     paint.color = Color.rgb(122, 221, 255)
     val bars = listOf(46f, 94f, 145f, 92f, 60f, 116f, 170f, 118f, 74f)
     bars.forEachIndexed { i, h ->
+      // Decorative procedural motion, unrelated to the actual track waveform.
+      val height = if (phase == null) h else h * (0.72 + 0.28 * sin(phase + i * 0.8)).toFloat()
       val x = 64f + i * 24f
-      canvas.drawRoundRect(RectF(x, 235f - h / 2, x + 12f, 235f + h / 2), 6f, 6f, paint)
+      canvas.drawRoundRect(RectF(x, 235f - height / 2, x + 12f, 235f + height / 2), 6f, 6f, paint)
     }
     drawText(canvas, "SNUGGLE MUSIX", 64f, 56f, 680, 30f, Color.rgb(122, 221, 255), true, 1)
     drawText(canvas, title.take(800), 64f, 370f, 672, 54f, Color.WHITE, true, 3)

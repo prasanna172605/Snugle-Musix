@@ -23,6 +23,9 @@ sealed class QueueType : Serializable {
 }
 
 sealed class QueueData : Serializable {
+  /** Restored search queues finish their already validated tracks without generic radio. */
+  object SearchContextData : QueueData()
+
   data class YouTubeData(val endpoint: String, val continuation: String? = null) : QueueData()
 
   data class YouTubeAlbumRadioData(

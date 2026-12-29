@@ -3,6 +3,7 @@ package snuggle.musix.aberrant.snugglemusix.updater
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +22,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -33,7 +37,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +76,9 @@ import snuggle.musix.aberrant.ui.component.endItemShape
 import snuggle.musix.aberrant.ui.component.leadingItemShape
 import snuggle.musix.aberrant.ui.component.middleItemShape
 import snuggle.musix.aberrant.ui.component.parseMarkdown
+import snuggle.musix.aberrant.ui.theme.NothingTextStyles
+import snuggle.musix.aberrant.ui.theme.isNothingTheme
+import snuggle.musix.aberrant.ui.theme.nothing
 import snuggle.musix.aberrant.ui.utils.parseMarkdownToSections
 import snuggle.musix.aberrant.ui.utils.parseSimpleMarkdown
 import snuggle.musix.aberrant.ui.utils.safeOpenUri
@@ -697,55 +703,158 @@ fun WhatsNewDialog(
   info: WhatsNewInfo,
   onDismiss: () -> Unit,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val nothing = MaterialTheme.nothing
+  val colors = MaterialTheme.colorScheme
+  val accent = if (isNothing) nothing.textPrimary else colors.primary
+  val foreground = if (isNothing) nothing.textPrimary else colors.onSurface
+  val secondary = if (isNothing) nothing.textSecondary else colors.onSurfaceVariant
+  val headerColor = if (isNothing) nothing.surface2 else colors.surfaceContainer
+  val rowColor = if (isNothing) nothing.surface1 else colors.surfaceContainerHigh
+  val listColor = if (isNothing) nothing.canvas else colors.surfaceContainerLow
+  val badgeColor = if (isNothing) nothing.textPrimary else colors.primaryContainer
+  val badgeText = if (isNothing) nothing.canvas else colors.onPrimaryContainer
+  val blockShape = RoundedCornerShape(20.dp)
+  val cleanVersion = version.removePrefix("b").removePrefix("v")
+  val (effectiveDescription, effectiveSections) =
+    remember(info) {
+      if (info.changelog.isNotEmpty()) {
+        Pair(info.description?.takeIf { it.isNotBlank() }, info.changelog)
+      } else if (!info.description.isNullOrBlank()) {
+        val parsed = parseMarkdownToSections(info.description)
+        Pair(parsed.first ?: info.description.takeIf { parsed.second.isEmpty() }, parsed.second)
+      } else {
+        Pair(null, emptyList())
+      }
+    }
+
   DefaultDialog(
     onDismiss = onDismiss,
-    title = { Text(stringResource(R.string.whats_new_title, version)) },
-    buttons = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
+    modifier = Modifier.widthIn(max = 420.dp),
+    buttons = {
+      Button(
+        onClick = onDismiss,
+        modifier = Modifier.fillMaxWidth(),
+        shape = if (isNothing) CircleShape else RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(
+          containerColor = if (isNothing) nothing.textPrimary else colors.primary,
+          contentColor = if (isNothing) nothing.canvas else colors.onPrimary,
+        ),
+      ) {
+        Text(stringResource(android.R.string.ok), fontWeight = FontWeight.SemiBold)
+      }
+    },
   ) {
-    val (effectiveDescription, effectiveSections) =
-      remember(info) {
-        if (info.changelog.isNotEmpty()) {
-          Pair(info.description?.takeIf { it.isNotBlank() }, info.changelog)
-        } else if (!info.description.isNullOrBlank()) {
-          parseMarkdownToSections(info.description)
-        } else {
-          Pair(null, emptyList())
+    // Keep the scrollable header and release notes together, so long descriptions and large
+    // accessibility text cannot push the acknowledgement button off-screen.
+    LazyColumn(
+      modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).weight(1f, fill = false),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      item(key = "heading") {
+        Surface(
+          modifier = Modifier.fillMaxWidth(),
+          shape = blockShape,
+          color = headerColor,
+          contentColor = foreground,
+          border = if (isNothing) BorderStroke(1.dp, nothing.border) else null,
+        ) {
+          Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Surface(shape = CircleShape, color = badgeColor, contentColor = badgeText) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Icon(painterResource(R.drawable.new_release), null, Modifier.size(16.dp))
+                  Text("v$cleanVersion", style = MaterialTheme.typography.labelMedium)
+                }
+              }
+              ExpressiveIconButton(
+                onClick = onDismiss,
+                painter = painterResource(R.drawable.close),
+                contentDescription = stringResource(android.R.string.cancel),
+                containerColor = rowColor,
+                contentColor = foreground,
+              )
+            }
+            Text(
+              text = stringResource(R.string.whats_new_title, cleanVersion),
+              style = if (isNothing) NothingTextStyles.screenTitle else MaterialTheme.typography.titleLarge,
+              color = foreground,
+              fontWeight = FontWeight.Bold,
+            )
+            effectiveDescription?.let {
+              Text(
+                text = parseSimpleMarkdown(it, accent),
+                style = MaterialTheme.typography.bodyMedium,
+                color = secondary,
+              )
+            }
+          }
         }
       }
 
-    LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-      effectiveDescription?.let { description ->
-        item {
-          Text(
-            text = parseSimpleMarkdown(description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 16.dp),
-          )
-        }
-      }
-      effectiveSections.forEach { section ->
-        if (section.title.isNotBlank()) {
-          item {
-            Text(
-              text = section.title,
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.Bold,
-              modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
-            )
-          }
-        }
-        itemsIndexed(section.items) { index, changelogItem ->
-          val shape =
-            when {
-              section.items.size == 1 -> detachedItemShape()
-              index == 0 -> leadingItemShape()
-              index == section.items.size - 1 -> endItemShape()
-              else -> middleItemShape()
+      effectiveSections.forEachIndexed { sectionIndex, section ->
+        if (section.title.isNotBlank() || section.items.isNotEmpty()) {
+          item(key = "section_$sectionIndex") {
+            Surface(
+              modifier = Modifier.fillMaxWidth(),
+              shape = blockShape,
+              color = listColor,
+              contentColor = foreground,
+              border = if (isNothing) BorderStroke(1.dp, nothing.border) else null,
+            ) {
+              Column(
+                modifier = Modifier.padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+              ) {
+                if (section.title.isNotBlank()) {
+                  Text(
+                    text = if (isNothing) section.title.uppercase() else section.title,
+                    style = if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.titleSmall,
+                    color = accent,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(6.dp),
+                  )
+                  Spacer(Modifier.height(4.dp))
+                }
+                section.items.forEachIndexed { index, change ->
+                  val shape = when {
+                    section.items.size == 1 -> detachedItemShape()
+                    index == 0 -> leadingItemShape()
+                    index == section.items.lastIndex -> endItemShape()
+                    else -> middleItemShape()
+                  }
+                  Surface(shape = shape, color = rowColor, contentColor = foreground) {
+                    Row(
+                      modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                      horizontalArrangement = Arrangement.spacedBy(10.dp),
+                      verticalAlignment = Alignment.Top,
+                    ) {
+                      Box(
+                        Modifier.padding(top = 7.dp).size(6.dp)
+                          .background(if (isNothing) nothing.accentRed else accent, CircleShape),
+                      )
+                      Text(
+                        text = parseSimpleMarkdown(change.trim(), accent),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = foreground,
+                        modifier = Modifier.weight(1f),
+                      )
+                    }
+                  }
+                }
+              }
             }
-          ChangelogItem(text = changelogItem, shape = shape)
-          if (index != section.items.size - 1) {
-            Spacer(modifier = Modifier.height(2.dp))
           }
         }
       }
