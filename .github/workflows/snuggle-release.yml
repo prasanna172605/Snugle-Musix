@@ -29,7 +29,11 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$sdkmanager"
           yes | "$sdkmanager" --licenses >/dev/null || true
-          "$sdkmanager" --install 'platforms;android-37' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          # The runner already provides its Android 37 preview/platform. Match
+          # the existing CI setup instead of requesting an unavailable SDK alias.
+          ls "$ANDROID_HOME/platforms"
+          "$sdkmanager" --install 'ndk;28.2.13676358'
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || "$sdkmanager" --install 'build-tools;36.0.0' 
           printf '%s\n' 'android.useAndroidX=true' 'android.nonTransitiveRClass=false' 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' 'kotlin.daemon.jvmargs=-Xmx2g' 'org.gradle.parallel=false' 'org.gradle.workers.max=2' > gradle.properties
           chmod +x gradlew
       - name: Pre-fetch Robolectric test runtimes
