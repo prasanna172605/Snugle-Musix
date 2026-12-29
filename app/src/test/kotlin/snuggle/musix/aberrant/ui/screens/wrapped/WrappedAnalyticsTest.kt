@@ -7,9 +7,7 @@ import snuggle.musix.aberrant.db.entities.EventWithSong
 import snuggle.musix.aberrant.db.entities.PlaylistSongMap
 import snuggle.musix.aberrant.db.entities.Song
 import snuggle.musix.aberrant.db.entities.SongEntity
-import snuggle.musix.aberrant.utils.EpisodeProgress
 import java.time.LocalDateTime
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -332,7 +330,7 @@ class WrappedAnalyticsTest {
   }
 
   @Test
-  fun buildMonthlyReceiptsPopulatesAllFiveCategoriesWithoutCrashingOnEmpty() {
+  fun buildMonthlyReceiptsPopulatesMusicCategoriesAndKeepsRemovedPodcastsEmpty() {
     val empty =
       WrappedAnalytics.buildMonthlyReceipts(
         events = emptyList(),
@@ -351,26 +349,12 @@ class WrappedAnalyticsTest {
         Event(songId = "s1", timestamp = LocalDateTime.of(2026, 6, 15, 20, 0), playTime = 300_000),
         song,
       )
-    val podMillis = LocalDateTime.of(2026, 6, 18, 10, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
     val receipts =
       WrappedAnalytics.buildMonthlyReceipts(
         events = listOf(event),
         playlistSongMaps = listOf(PlaylistSongMap(playlistId = "pl1", songId = "s1", position = 0)),
         playlistNamesById = mapOf("pl1" to ("Roadtrip" to null)),
-        podcastEpisodes =
-          listOf(
-            EpisodeProgress(
-              id = "ep1",
-              positionMs = 1_200_000L,
-              durationMs = 1_800_000L,
-              finished = false,
-              updatedAt = podMillis,
-              title = "Pilot Episode",
-              show = "Tech Echo Show",
-              showBrowseId = "MPSP1",
-              thumbnailUrl = null,
-            ),
-          ),
+        podcastEpisodes = emptyList(),
         targetYear = 2026,
       )
     assertEquals(1, receipts.itemsFor(ReceiptCategory.SONGS).size)
@@ -385,11 +369,7 @@ class WrappedAnalyticsTest {
         .secondaryLabel
         .contains("playlist-track"),
     )
-    assertEquals("Tech Echo Show", receipts.itemsFor(ReceiptCategory.PODCASTS).first().primaryLabel)
-    assertEquals(20L, receipts.itemsFor(ReceiptCategory.PODCASTS).first().minutesListened)
-    assertTrue(
-      receipts.itemsFor(ReceiptCategory.PODCASTS).first().quantityLabel.contains("progress"),
-    )
+    assertTrue(receipts.itemsFor(ReceiptCategory.PODCASTS).isEmpty())
   }
 
   @Test
