@@ -44,7 +44,7 @@ jobs:
             curl -fsSL --retry 5 --retry-delay 3 "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/$ver/android-all-instrumented-$ver.jar" -o "$dir/android-all-instrumented-$ver.jar"
           done
       - name: Test Android
-        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest :lyrics:testDebugUnitTest :innertube:jvmTest :playback:testDebugUnitTest :app:testUniversalGmsDebugUnitTest
+        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest :lyrics:testDebugUnitTest :innertube:jvmTest :playback:testGmsDebugUnitTest :app:testUniversalGmsDebugUnitTest
       - name: Build signed Android release
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
