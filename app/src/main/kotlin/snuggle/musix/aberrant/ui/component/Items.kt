@@ -1416,7 +1416,7 @@ fun ItemThumbnail(
         Icon(
           painter = painterResource(R.drawable.done),
           contentDescription = null,
-          tint = if (isNothing && !MaterialTheme.nothing.isDark) Color.White else LocalContentColor.current,
+          tint = if (MaterialTheme.isNothingTheme && !MaterialTheme.nothing.isDark) Color.White else LocalContentColor.current,
         )
       }
     }
