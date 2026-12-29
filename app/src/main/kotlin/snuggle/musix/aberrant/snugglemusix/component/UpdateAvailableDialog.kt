@@ -1,5 +1,6 @@
 package snuggle.musix.aberrant.snugglemusix.component
 
+import snuggle.musix.aberrant.snugglemusix.updater.SnuggleReleasePolicy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -196,7 +197,7 @@ fun UpdateAvailableDialog(
           Button(
             onClick = {
               onDismiss()
-              context.safeOpenUri("https://echomusic.fun")
+              context.safeOpenUri(SnuggleReleasePolicy.tagPage(version))
             },
             shape = actionShape,
           ) {

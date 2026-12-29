@@ -1,5 +1,6 @@
 package snuggle.musix.aberrant.snugglemusix
 
+import snuggle.musix.aberrant.snugglemusix.updater.SnuggleReleasePolicy
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -31,7 +32,7 @@ object UpdateNotificationHelper {
       nm.createNotificationChannel(channel)
     }
 
-    val apkUrl = "https://echomusic.fun"
+    val apkUrl = SnuggleReleasePolicy.tagPage(versionName)
     val intent = Intent(Intent.ACTION_VIEW, apkUrl.toUri())
 
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

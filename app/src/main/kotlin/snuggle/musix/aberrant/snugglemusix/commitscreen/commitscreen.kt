@@ -1,5 +1,6 @@
 package snuggle.musix.aberrant.snugglemusix.commitscreen
 
+import snuggle.musix.aberrant.snugglemusix.updater.SnuggleReleasePolicy
 import android.util.Log
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.background
@@ -100,7 +101,7 @@ fun CommitScreen(navController: NavController, scrollBehavior: TopAppBarScrollBe
       try {
         val url =
           URL(
-            "https://api.github.com/repos/EchoMusicApp/Echo-Music/commits?branch=main&per_page=50",
+            SnuggleReleasePolicy.COMMITS_API,
           )
         val json = url.openStream().bufferedReader().use { it.readText() }
         val array = JSONArray(json)

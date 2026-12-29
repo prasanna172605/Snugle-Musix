@@ -480,4 +480,8 @@
     <string name="color_white">வெள்ளை</string>
     <string name="color_light_gray">வெளிர் சாம்பல்</string>
     <string name="color_black">கருப்பு</string>
+    <string name="share_song_link">இணைப்பைப் பகிர்</string>
+    <string name="share_song_audio">ஒலிக் கோப்பைப் பகிர்</string>
+    <string name="share_song_card">பாடல் அட்டையைப் பகிர் (PNG)</string>
+    <string name="share_song_card_failed">பாடல் அட்டையைப் பகிர முடியவில்லை</string>
 </resources>

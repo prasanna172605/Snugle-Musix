@@ -1275,9 +1275,13 @@ fun SnuggleSettingsSubpageScreen(
       "updates" -> {
         item {
           SettingsCard("App Updates") {
-            Text("Snuggle Musix v1.0.5", color = palette.textPrimary, style = MaterialTheme.typography.titleMedium)
+            val releaseUriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            Text("Snuggle Musix v1.0.6", color = palette.textPrimary, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
-            Text("Windows Desktop installer build (self-contained LibVLC + Go Snuggle Connect LAN adapter).", color = palette.textSecondary, style = MaterialTheme.typography.bodySmall)
+            Text("Official Snuggle Musix releases", color = palette.textSecondary, style = MaterialTheme.typography.bodySmall)
+            Button(onClick = { releaseUriHandler.openUri("https://github.com/prasanna172605/Snugle-Musix/releases/latest") }) {
+              Text("Check for updates")
+            }
           }
         }
       }

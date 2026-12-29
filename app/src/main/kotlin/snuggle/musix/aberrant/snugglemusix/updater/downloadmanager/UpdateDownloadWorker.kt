@@ -26,6 +26,10 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
       val apkUrl = inputData.getString("apk_url") ?: return@withContext Result.failure()
       val version = inputData.getString("version") ?: "unknown"
       val fileSize = inputData.getString("file_size") ?: ""
+      if (!snuggle.musix.aberrant.snugglemusix.updater.SnuggleReleasePolicy.isOwnApk(version, apkUrl) ||
+          !snuggle.musix.aberrant.snugglemusix.updater.SnuggleReleasePolicy.isNewer(
+            version, snuggle.musix.aberrant.BuildConfig.VERSION_NAME
+          )) return@withContext Result.failure()
 
       try {
         val startingNotification =

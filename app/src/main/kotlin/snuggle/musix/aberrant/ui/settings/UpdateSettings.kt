@@ -35,6 +35,10 @@ import snuggle.musix.aberrant.BuildConfig
 import snuggle.musix.aberrant.LocalPlayerAwareWindowInsets
 import snuggle.musix.aberrant.R
 import snuggle.musix.aberrant.snugglemusix.component.UpdateInfoDialog
+import snuggle.musix.aberrant.snugglemusix.updater.SnuggleReleasePolicy
+import snuggle.musix.aberrant.snugglemusix.updater.checkForUpdate
+import snuggle.musix.aberrant.snugglemusix.updater.saveUpdateAvailableState
+import snuggle.musix.aberrant.snugglemusix.updater.openTimedStream
 import snuggle.musix.aberrant.snugglemusix.updater.autoClearOldApks
 import snuggle.musix.aberrant.snugglemusix.updater.getAutoUpdateCheckSetting
 import snuggle.musix.aberrant.snugglemusix.updater.getBetaUpdatesSetting
@@ -73,7 +77,7 @@ fun UpdateSettings(
     mutableStateOf(getUpdateNotificationsSetting(context))
   }
   var betaUpdatesEnabled by remember { mutableStateOf(getBetaUpdatesSetting(context)) }
-  val isUpdateAvailable = getUpdateAvailableState(context) && autoUpdateEnabled
+  var isUpdateAvailable by remember { mutableStateOf(false) }
   var apkCount by remember { mutableStateOf(getDownloadedApkCount(context)) }
   var showInfoDialog by remember { mutableStateOf(false) }
   var releaseNotes by remember { mutableStateOf<String?>(null) }
@@ -82,11 +86,15 @@ fun UpdateSettings(
     autoClearOldApks(context)
     apkCount = getDownloadedApkCount(context)
 
+    if (autoUpdateEnabled) {
+      checkForUpdate(context, onSuccess = { _, available, _, _, _, _, _, _ ->
+        isUpdateAvailable = available
+        saveUpdateAvailableState(context, available)
+      }, onError = { isUpdateAvailable = false })
+    }
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
       try {
-        val url =
-          java.net.URL("https://api.github.com/repos/EchoMusicApp/Echo-Music/releases/latest")
-        val json = url.openStream().bufferedReader().use { it.readText() }
+        val json = openTimedStream(SnuggleReleasePolicy.LATEST_API).bufferedReader().use { it.readText() }
         val targetRelease = JSONObject(json)
         releaseNotes = targetRelease.getString("body")
       } catch (e: Exception) {
@@ -134,7 +142,7 @@ fun UpdateSettings(
               }
             },
             onClick = {
-              context.safeOpenUri("https://echomusic.fun")
+              navController.navigate("update")
             },
           ),
         ),
@@ -142,7 +150,7 @@ fun UpdateSettings(
 
     Text(
       text =
-        "To download updates, you will be redirected to our official site containing ads. This helps fund the app's development. Thank you for your support!",
+        "Updates and release notes come from the official Snuggle Musix GitHub repository.",
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),

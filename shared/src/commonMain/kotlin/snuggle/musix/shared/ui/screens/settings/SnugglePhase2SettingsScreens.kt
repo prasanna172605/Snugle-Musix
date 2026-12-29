@@ -766,7 +766,7 @@ fun SharedAboutScreen(
           }
         }
         Text("Snuggle Musix", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Version 1.0.5 · Desktop", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+        Text("Version 1.0.6 · Desktop", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
       }
     }
 

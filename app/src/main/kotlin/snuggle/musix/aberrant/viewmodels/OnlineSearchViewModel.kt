@@ -12,6 +12,7 @@ import com.music.innertube.YouTube
 import com.music.innertube.models.filterExplicit
 import com.music.innertube.models.filterVideoSongs
 import com.music.innertube.models.filterYoutubeShorts
+import com.music.innertube.pages.SearchRanking
 import com.music.innertube.pages.SearchSummaryPage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -64,6 +65,11 @@ constructor(
                     .filterExplicit(hideExplicit)
                     .filterVideoSongs(hideVideoSongs)
                     .filterYoutubeShorts(hideYoutubeShorts)
+                    .let { page ->
+                      page.copy(summaries = page.summaries.map { section ->
+                        section.copy(items = SearchRanking.bestFirst(query, section.items))
+                      })
+                    }
               }
               .onFailure { reportException(it) }
           }
@@ -85,7 +91,8 @@ constructor(
                         if (filter.value == YouTube.SearchFilter.FILTER_VIDEO.value) items
                         else items.filterVideoSongs(hideVideoSongs)
                       }
-                      .filterYoutubeShorts(hideYoutubeShorts),
+                      .filterYoutubeShorts(hideYoutubeShorts)
+                      .let { SearchRanking.bestFirst(query, it) },
                     result.continuation,
                   )
               }

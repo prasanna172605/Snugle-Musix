@@ -1,0 +1,18 @@
+{
+  "description": "Snuggle Musix v1.0.6 \u2014 official update channel and stability improvements.",
+  "changelog": [
+    {
+      "title": "What's new",
+      "items": [
+        "System Update, notifications, release notes and commit history now use Snuggle Musix's GitHub repository, not Echo Music.",
+        "Stable update checks compare versions numerically and reject older versions or unofficial APK assets.",
+        "Windows Settings links to the official Snuggle releases.",
+        "More accurate exact-title and title + artist search results, including Tamil.",
+        "Share a song as a branded PNG card, or keep sharing the original link/file.",
+        "Preserve custom album covers while refreshing metadata.",
+        "Handle unavailable native lyrics metadata libraries without crashing.",
+        "Screen-off volume-key actions are opt-in, preserving saved choices."
+      ]
+    }
+  ]
+}

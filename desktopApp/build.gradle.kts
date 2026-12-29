@@ -7,7 +7,7 @@ plugins {
   alias(libs.plugins.kotlin.multiplatform)
 }
 
-version = "1.0.5"
+version = "1.0.6"
 
 kotlin {
   jvmToolchain(21)
@@ -43,7 +43,7 @@ compose.desktop {
       outputBaseDir.set(layout.buildDirectory.dir("compose/dist"))
       targetFormats(TargetFormat.Exe)
       packageName = "Snuggle Musix"
-      packageVersion = "1.0.5"
+      packageVersion = "1.0.6"
       vendor = "Aberrant"
       description = "Snuggle Musix Desktop Music Player"
       copyright = "Copyright (c) 2026 Aberrant. GPL-3.0."

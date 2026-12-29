@@ -190,3 +190,10 @@
 -keep class ai.onnxruntime.** { *; }
 -keepclasseswithmembernames class ai.onnxruntime.** { native <methods>; }
 -dontwarn ai.onnxruntime.**
+
+# Rust metadata JNI resolves these symbols by name, including constructor signatures.
+-keep class com.music.echo.metadata.models.** { *; }
+-keep class com.music.echo.metadata.cleaner.NativeMetadataCleaner { *; }
+-keepclassmembers class com.music.echo.metadata.cleaner.NativeMetadataCleaner {
+    native <methods>;
+}

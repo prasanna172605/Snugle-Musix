@@ -1,0 +1,144 @@
+name: Snuggle Android and Windows Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Main pushes normally run the existing Android CI. A release commit expressly
+# requests packaging; manual dispatch allows a retry without another commit.
+jobs:
+  android:
+    if: >-
+      github.repository == 'prasanna172605/Snugle-Musix' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'release: Snuggle Musix v1.0.6'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up SDK and Gradle memory
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager 'platforms;android-37' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          printf '%s\n' 'android.useAndroidX=true' 'android.nonTransitiveRClass=false' 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' 'kotlin.daemon.jvmargs=-Xmx2g' 'org.gradle.parallel=false' 'org.gradle.workers.max=2' > gradle.properties
+          chmod +x gradlew
+      - name: Test Android
+        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest :lyrics:testDebugUnitTest :innertube:jvmTest :app:testUniversalGmsDebugUnitTest
+      - name: Build signed Android release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" && test -n "$STORE_PASSWORD" || { echo "::error::Existing release signing secrets are required; refusing to publish a debug-signed APK."; exit 1; }
+          trap 'rm -f keystore.jks' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore.jks
+          ./gradlew --no-daemon --max-workers=2 :app:assembleUniversalGmsRelease
+      - name: Verify package, version and existing release signing identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p release previous
+          mapfile -t apks < <(find app/build/outputs/apk -path '*/release/*.apk' -type f -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" release/Snuggle-Musix-v1.0.6-universal-gms.apk
+          apk=release/Snuggle-Musix-v1.0.6-universal-gms.apk
+          buildtools="$ANDROID_HOME/build-tools/36.0.0"
+          "$buildtools/aapt" dump badging "$apk" | grep -F "package: name='com.snuggle.music' versionCode='2006' versionName='1.0.6'"
+          "$buildtools/apksigner" verify --print-certs "$apk" | tee /tmp/new-signature
+          gh release download v1.0.5 -R "${{ github.repository }}" --pattern '*.apk' --dir previous
+          mapfile -t previous_apks < <(find previous -name '*.apk' -type f)
+          test "${#previous_apks[@]}" -gt 0
+          matched=0
+          for old in "${previous_apks[@]}"; do
+            if "$buildtools/apksigner" verify --print-certs "$old" > /tmp/old-signature &&
+               diff <(grep 'certificate SHA-256 digest:' /tmp/old-signature) <(grep 'certificate SHA-256 digest:' /tmp/new-signature); then
+              matched=1
+              break
+            fi
+          done
+          test "$matched" -eq 1 || { echo "::error::No existing v1.0.5 APK has the same signing certificate. Refusing incompatible update."; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snuggle-android-v1.0.6
+          path: release/*.apk
+          if-no-files-found: error
+
+  windows:
+    if: >-
+      github.repository == 'prasanna172605/Snugle-Musix' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'release: Snuggle Musix v1.0.6'))
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Configure memory
+        shell: pwsh
+        run: |
+          @'
+          android.useAndroidX=true
+          android.nonTransitiveRClass=false
+          org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8
+          kotlin.daemon.jvmargs=-Xmx2g
+          org.gradle.parallel=false
+          org.gradle.workers.max=2
+          '@ | Set-Content -Encoding ascii gradle.properties
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          .\gradlew.bat --no-daemon --max-workers=2 :desktopApp:packageExe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $files = @(Get-ChildItem desktopApp/build/compose/dist -Recurse -Filter '*.exe')
+          if ($files.Count -ne 1 -or $files[0].Length -lt 1000000) { throw "Expected exactly one Windows installer" }
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          Copy-Item $files[0].FullName release/Snuggle-Musix-v1.0.6-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snuggle-windows-v1.0.6
+          path: release/*.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: snuggle-*-v1.0.6
+          path: release
+          merge-multiple: true
+      - name: Publish only verified build outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s release/Snuggle-Musix-v1.0.6-universal-gms.apk
+          test -s release/Snuggle-Musix-v1.0.6-windows-x64.exe
+          cp docs/releases/v1.0.6-changelog.json release/changelog.json
+          (cd release && sha256sum *.apk *.exe > SHA256SUMS.txt)
+          if gh release view v1.0.6 -R "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::error::Release v1.0.6 already exists; refusing to overwrite."
+            exit 1
+          fi
+          gh release create v1.0.6 --target "$GITHUB_SHA" --title "Snuggle Musix v1.0.6" --notes-file docs/releases/v1.0.6.md release/* -R "${{ github.repository }}"

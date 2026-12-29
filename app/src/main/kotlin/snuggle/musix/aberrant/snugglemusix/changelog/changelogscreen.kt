@@ -1,5 +1,8 @@
 package snuggle.musix.aberrant.snugglemusix.changelog
 
+import snuggle.musix.aberrant.snugglemusix.updater.SnuggleReleasePolicy
+import snuggle.musix.aberrant.snugglemusix.updater.openTimedStream
+import snuggle.musix.aberrant.ui.utils.parseMarkdownToSections
 import android.content.Context
 import android.util.Log
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -133,7 +136,9 @@ fun ChangelogScreen(
           val changelogUrl =
             URL("https://github.com/prasanna172605/Snugle-Musix/releases/download/$tag/changelog.json")
           val connection = changelogUrl.openConnection() as HttpURLConnection
-          connection.setRequestProperty("User-Agent", "echomusic-Changelog-App")
+          connection.connectTimeout = 15_000
+          connection.readTimeout = 15_000
+          connection.setRequestProperty("User-Agent", "Snuggle-Musix-Changelog")
           connection.setRequestProperty("Accept", "application/json")
 
           if (connection.responseCode == 200) {
@@ -185,10 +190,18 @@ fun ChangelogScreen(
               showingCached = false
             }
           } else {
-            Log.e("ChangelogScreen", "HTTP Error ${connection.responseCode} for $tag")
+            require(SnuggleReleasePolicy.isStable(tag))
+            val release = JSONObject(openTimedStream("${SnuggleReleasePolicy.RELEASES_API}/tags/$tag").bufferedReader().use { it.readText() })
+            val body = release.optString("body")
+            val (description, sections) = parseMarkdownToSections(body)
             withContext(Dispatchers.Main) {
-              hasError = true
+              changelogSections = sections
+              updateDescription = description ?: body.takeIf { sections.isEmpty() }
+              updateImage = null
+              updateWarning = null
               isLoading = false
+              hasError = false
+              showingCached = false
             }
           }
         }
@@ -207,9 +220,11 @@ fun ChangelogScreen(
     isFetchingOldReleases = true
     coroutineScope.launch(Dispatchers.IO) {
       try {
-        val releasesUrl = URL("https://api.github.com/repos/EchoMusicApp/Echo-Music/releases")
+        val releasesUrl = URL(SnuggleReleasePolicy.RELEASES_API)
         val connection = releasesUrl.openConnection() as HttpURLConnection
-        connection.setRequestProperty("User-Agent", "echomusic-Changelog-App")
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 15_000
+        connection.setRequestProperty("User-Agent", "Snuggle-Musix-Changelog")
         connection.setRequestProperty("Accept", "application/vnd.github+json")
 
         if (connection.responseCode == 200) {
@@ -221,7 +236,7 @@ fun ChangelogScreen(
           for (i in 0 until array.length()) {
             val obj = array.getJSONObject(i)
             val tagName = obj.getString("tag_name")
-            if (!tagName.startsWith("v", ignoreCase = true)) continue
+            if (!SnuggleReleasePolicy.isStable(tagName) || obj.optBoolean("draft") || obj.optBoolean("prerelease")) continue
 
             val name = obj.optString("name", tagName)
             val publishedAt = obj.getString("published_at")
@@ -232,19 +247,7 @@ fun ChangelogScreen(
                 publishedAt
               }
 
-            val assets = obj.getJSONArray("assets")
-            var changelogUrl: String? = null
-            for (j in 0 until assets.length()) {
-              val asset = assets.getJSONObject(j)
-              if (asset.getString("name") == "changelog.json") {
-                changelogUrl = asset.getString("browser_download_url")
-                break
-              }
-            }
-
-            if (changelogUrl != null) {
-              list.add(ReleaseMetadata(tagName, name, formattedDate, null))
-            }
+            list.add(ReleaseMetadata(tagName, name, formattedDate, null))
           }
           withContext(Dispatchers.Main) {
             val currentVersion =
@@ -515,9 +518,9 @@ data class CachedChangelogData(
 private fun cleanupOldChangelogCache(context: Context, currentVersionTag: String) {
   try {
     context.filesDir
-      .listFiles { file -> file.name.startsWith("changelog_cache_") && file.name.endsWith(".json") }
+      .listFiles { file -> file.name.startsWith("snuggle_changelog_cache_") && file.name.endsWith(".json") }
       ?.forEach { file ->
-        if (file.name != "changelog_cache_$currentVersionTag.json") file.delete()
+        if (file.name != "snuggle_changelog_cache_$currentVersionTag.json") file.delete()
       }
   } catch (e: Exception) {
     Log.e("ChangelogCache", "Error cleaning up cache", e)
@@ -551,7 +554,7 @@ private fun saveChangelogToCache(
         put("description", description ?: "")
         put("warning", warning ?: "")
       }
-    context.openFileOutput("changelog_cache_$versionTag.json", Context.MODE_PRIVATE).use {
+    context.openFileOutput("snuggle_changelog_cache_$versionTag.json", Context.MODE_PRIVATE).use {
       it.write(cacheData.toString().toByteArray())
     }
   } catch (e: Exception) {
@@ -561,11 +564,11 @@ private fun saveChangelogToCache(
 
 private fun loadChangelogFromCache(context: Context, versionTag: String): CachedChangelogData? {
   return try {
-    val cacheFile = File(context.filesDir, "changelog_cache_$versionTag.json")
+    val cacheFile = File(context.filesDir, "snuggle_changelog_cache_$versionTag.json")
     if (!cacheFile.exists()) return null
     val cacheData =
       JSONObject(
-        context.openFileInput("changelog_cache_$versionTag.json").use {
+        context.openFileInput("snuggle_changelog_cache_$versionTag.json").use {
           it.bufferedReader().readText()
         },
       )

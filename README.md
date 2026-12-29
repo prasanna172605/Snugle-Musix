@@ -1,7 +1,7 @@
 <div align="center">
   <h1>Snuggle Musix</h1>
   <p><b>A Kotlin Multiplatform music player for Android, Windows Desktop, and iOS featuring Liquid Glass UI, synchronized lyrics, regional recommendations, Song DNA, and cross-device continuity.</b></p>
-  <p>Version <b>1.0.5</b> · Licensed under <b>GPL-3.0</b></p>
+  <p>Version <b>1.0.6</b> · Licensed under <b>GPL-3.0</b></p>
 </div>
 
 ---
@@ -10,9 +10,9 @@
 
 | Platform | Target / Packaging | Status |
 | :--- | :--- | :--- |
-| **Android** | Universal & ABI-split APKs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`), FOSS & GMS variants | Supported & Verified |
-| **Windows Desktop** | Compose Multiplatform JVM + LibVLC (`Snuggle Musix-1.0.5.exe` installer) | Supported & Verified |
-| **iOS** | Kotlin Multiplatform `iosArm64` / `iosSimulatorArm64` + SwiftUI Xcode wrapper (`iosApp`) | CI Release Build (macOS Runner) |
+| **Android** | Universal & ABI-split APKs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`), FOSS & GMS variants | Supported |
+| **Windows Desktop** | Compose Multiplatform JVM + LibVLC (`Snuggle Musix-1.0.6.exe` installer) | Supported & Verified |
+| **iOS** | Kotlin Multiplatform `iosArm64` / `iosSimulatorArm64` + SwiftUI Xcode wrapper (`iosApp`) | Paused; no new iOS release |
 
 ---
 
@@ -120,3 +120,9 @@ Use the `.github/workflows/ios-release.yml` workflow on a `macos-15` runner to c
 Snuggle Musix is free software licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for the full license text.
 
 Built with gratitude for the open-source ecosystem, including upstream foundations and inspirations from **Echo Music**, **OuterTune**, **InnerTune**, **SimpMusic**, **LRCLIB**, **NewPipe Extractor**, and **VLCJ**.
+
+### Upstream credits
+
+Snuggle Musix retains GPL-3.0 upstream attribution. Selected fixes adapted from [Echo Music](https://github.com/EchoMusicApp/Echo-Music) v1.4.13 and later main: custom artwork preservation, exact-title search ranking, metadata-only PNG share-card UI, metadata native-library fallback and opt-in screen-off volume controls.
+
+Optional Last.fm API configuration: set `LASTFM_API_KEY` and `LASTFM_SECRET` in private local.properties or GitHub Actions secrets, not in source code.

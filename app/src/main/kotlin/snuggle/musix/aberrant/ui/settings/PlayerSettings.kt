@@ -199,7 +199,7 @@ fun PlayerSettings(
     rememberPreference(snuggle.musix.aberrant.constants.LanSyncEnabledKey, defaultValue = true)
   val (pauseOnMute, onPauseOnMuteChange) = rememberPreference(PauseOnMute, defaultValue = false)
   val (screenOffVolumeKeyControls, onScreenOffVolumeKeyControlsChange) =
-    rememberPreference(ScreenOffVolumeKeyControlsKey, defaultValue = true)
+    rememberPreference(ScreenOffVolumeKeyControlsKey, defaultValue = false)
   val (resumeOnBluetoothConnect, onResumeOnBluetoothConnectChange) =
     rememberPreference(ResumeOnBluetoothConnectKey, defaultValue = false)
   val (autoplayOnAutomotiveConnect, onAutoplayOnAutomotiveConnectChange) =

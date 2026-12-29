@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     name: Build Signed APK
+    if: >-
+      github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'release: Snuggle Musix v1.0.6')
     runs-on: ubuntu-latest
 
     steps:
@@ -53,6 +55,7 @@ jobs:
 
     - name: Run Unit Tests
       run: |
+        printf '%s\n' 'android.useAndroidX=true' 'android.nonTransitiveRClass=false' 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' 'kotlin.daemon.jvmargs=-Xmx2g' 'org.gradle.parallel=false' 'org.gradle.workers.max=2' > gradle.properties
         chmod +x gradlew
         ./gradlew :core:testDebugUnitTest :lyrics:testDebugUnitTest :app:testUniversalGmsDebugUnitTest
 
@@ -70,6 +73,8 @@ jobs:
         KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+        LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
       run: |
         chmod +x gradlew
         ./gradlew assembleUniversalGmsRelease
@@ -94,5 +99,5 @@ jobs:
     - name: Upload Universal APK
       uses: actions/upload-artifact@v7
       with:
-        name: Echo-Music-Universal-APK
+        name: Snuggle-Musix-Universal-APK
         path: app/build/outputs/apk/**/*.apk

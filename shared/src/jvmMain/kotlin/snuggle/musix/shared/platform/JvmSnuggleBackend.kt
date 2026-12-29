@@ -735,7 +735,7 @@ class JvmSnuggleBackend : SnuggleBackend {
         connectTimeout = 5000
         readTimeout = 5000
         instanceFollowRedirects = true
-        setRequestProperty("User-Agent", "SnuggleMusix-Desktop/1.0.5")
+        setRequestProperty("User-Agent", "SnuggleMusix-Desktop/1.0.6")
       }
       val code = conn.responseCode
       conn.disconnect()
@@ -843,7 +843,7 @@ class JvmSnuggleBackend : SnuggleBackend {
     val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build()
     val req = HttpRequest.newBuilder(URI("https://en.wikipedia.org/api/rest_v1/page/summary/$encoded"))
       .timeout(Duration.ofSeconds(5))
-      .header("User-Agent", "SnuggleMusix-Desktop/1.0.5")
+      .header("User-Agent", "SnuggleMusix-Desktop/1.0.6")
       .GET()
       .build()
     val resp = client.send(req, HttpResponse.BodyHandlers.ofString())

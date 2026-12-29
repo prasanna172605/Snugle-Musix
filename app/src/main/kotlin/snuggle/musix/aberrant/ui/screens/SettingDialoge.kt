@@ -134,7 +134,7 @@ fun SettingDialoge(
           }
           DesktopReleaseBannerCard(
             onClick = {
-              uriHandler.openUri("https://desktop.echomusic.fun/")
+              uriHandler.openUri(snuggle.musix.aberrant.snugglemusix.updater.SnuggleReleasePolicy.LATEST_PAGE)
               onDismissRequest()
             },
             onDismiss = { onDismissDesktopBannerChange(true) },

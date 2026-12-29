@@ -1547,7 +1547,8 @@ interface DatabaseDao {
       .onEach {
         val existingSong = getSongByIdBlocking(it.id)
         if (existingSong != null) {
-          update(existingSong, it)
+          // Preserve artwork explicitly chosen by the user when refreshing album metadata.
+          update(existingSong, it.copy(thumbnailUrl = existingSong.song.customCoverUrl() ?: it.thumbnailUrl))
         }
       }
       .mapIndexed { index, song ->
@@ -1662,7 +1663,8 @@ interface DatabaseDao {
       .onEach {
         val existingSong = getSongByIdBlocking(it.id)
         if (existingSong != null) {
-          update(existingSong, it)
+          // Preserve artwork explicitly chosen by the user when refreshing album metadata.
+          update(existingSong, it.copy(thumbnailUrl = existingSong.song.customCoverUrl() ?: it.thumbnailUrl))
         }
       }
       .mapIndexed { index, song ->

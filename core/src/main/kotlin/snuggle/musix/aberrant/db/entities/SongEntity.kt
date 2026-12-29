@@ -39,6 +39,15 @@ data class SongEntity(
   @ColumnInfo(name = "isVideo", defaultValue = false.toString()) val isVideo: Boolean = false,
   @ColumnInfo(defaultValue = "0") val hideFromQuickPicks: Boolean = false,
 ) {
+  companion object {
+    /** App-private folder holding artwork explicitly picked in the song editor. */
+    const val CUSTOM_COVERS_FOLDER = "song_covers"
+  }
+
+  /** Returns only a user-selected song cover, never ordinary remote/local album art. */
+  fun customCoverUrl(): String? =
+    thumbnailUrl?.takeIf { it.startsWith("file:") && it.contains("/$CUSTOM_COVERS_FOLDER/") }
+
   fun localToggleLike() =
     copy(
       liked = !liked,

@@ -1034,4 +1034,8 @@
     <string name="theme_mode_nothing_light">Nothing Light</string>
     <string name="theme_mode_nothing_desc">Industrial monochrome with dot-matrix typography and red accents</string>
     <string name="bit_perfect_desc">Bit-Perfect, %1$d-bit, %2$s, UAC%3$d</string>
+    <string name="share_song_link">Share link</string>
+    <string name="share_song_audio">Share audio file</string>
+    <string name="share_song_card">Share song card (PNG)</string>
+    <string name="share_song_card_failed">Could not share song card</string>
 </resources>

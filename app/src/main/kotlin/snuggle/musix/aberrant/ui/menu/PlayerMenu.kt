@@ -88,6 +88,7 @@ import snuggle.musix.aberrant.LocalDownloadUtil
 import snuggle.musix.aberrant.LocalListenTogetherManager
 import snuggle.musix.aberrant.LocalPlayerConnection
 import snuggle.musix.aberrant.R
+import snuggle.musix.aberrant.utils.SongShareCards
 import snuggle.musix.aberrant.constants.EnableExportAsMp3Key
 import snuggle.musix.aberrant.constants.ExportDirectoryUriKey
 import snuggle.musix.aberrant.constants.ExportedSongIdsKey
@@ -471,17 +472,17 @@ fun PlayerMenu(
               },
               text = stringResource(R.string.share),
               onClick = {
-                val intent =
-                  android.content.Intent().apply {
-                    action = android.content.Intent.ACTION_SEND
-                    type = "text/plain"
-                    putExtra(
-                      android.content.Intent.EXTRA_TEXT,
-                      "https://music.youtube.com/watch?v=${mediaMetadata.id}",
-                    )
-                  }
-                context.startActivity(android.content.Intent.createChooser(intent, null))
                 onDismiss()
+                SongShareCards.show(
+                  context, mediaMetadata.title, mediaMetadata.artists.joinToString(", ") { it.name },
+                  R.string.share_song_link,
+                ) {
+                  val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${mediaMetadata.id}")
+                  }
+                  context.startActivity(android.content.Intent.createChooser(intent, null))
+                }
               },
             ),
           ),

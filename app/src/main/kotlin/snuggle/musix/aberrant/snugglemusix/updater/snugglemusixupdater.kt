@@ -1,9 +1,6 @@
 package snuggle.musix.aberrant.snugglemusix.updater
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -61,22 +58,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.navigation.NavHostController
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import androidx.work.workDataOf
 import coil3.compose.AsyncImage
 import snuggle.musix.aberrant.BuildConfig
 import snuggle.musix.aberrant.R
-import snuggle.musix.aberrant.snugglemusix.updater.downloadmanager.DownloadNotificationManager
-import snuggle.musix.aberrant.snugglemusix.updater.downloadmanager.UpdateDownloadWorker
 import snuggle.musix.aberrant.ui.component.AnimatedActionButton
 import snuggle.musix.aberrant.ui.component.ChangelogItem
 import snuggle.musix.aberrant.ui.component.DefaultDialog
@@ -90,7 +76,6 @@ import snuggle.musix.aberrant.ui.component.parseMarkdown
 import snuggle.musix.aberrant.ui.utils.parseMarkdownToSections
 import snuggle.musix.aberrant.ui.utils.parseSimpleMarkdown
 import snuggle.musix.aberrant.ui.utils.safeOpenUri
-import java.io.File
 import java.net.URL
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -132,59 +117,12 @@ fun UpdateScreen(navController: NavHostController) {
   var status by remember {
     mutableStateOf<EchoUpdateStatus>(EchoUpdateStatus.NoUpdate(BuildConfig.VERSION_NAME))
   }
-  var isDownloading by remember { mutableStateOf(false) }
-  var downloadProgress by remember { mutableStateOf(0f) }
-  var isDownloadComplete by remember { mutableStateOf(false) }
-  var downloadedFile by remember { mutableStateOf<File?>(null) }
   val snackbarHostState = remember { SnackbarHostState() }
 
   val currentVersion = BuildConfig.VERSION_NAME
-  val autoUpdateCheckEnabled = getAutoUpdateCheckSetting(context)
-
-  LaunchedEffect(Unit) { DownloadNotificationManager.initialize(context) }
 
   LaunchedEffect(Unit) {
-    WorkManager.getInstance(context)
-      .getWorkInfosForUniqueWorkLiveData("update_download")
-      .observeForever { workInfos ->
-        val workInfo = workInfos?.firstOrNull() ?: return@observeForever
-
-        when (workInfo.state) {
-          WorkInfo.State.RUNNING -> {
-            isDownloading = true
-            downloadProgress = workInfo.progress.getFloat("progress", 0f)
-          }
-          WorkInfo.State.SUCCEEDED -> {
-            isDownloading = false
-            isDownloadComplete = true
-            val filePath = workInfo.outputData.getString("file_path")
-            if (filePath != null) {
-              downloadedFile = File(filePath)
-            }
-          }
-          WorkInfo.State.FAILED -> {
-            isDownloading = false
-            scope.launch {
-              snackbarHostState.showSnackbar(context.getString(R.string.download_failed))
-            }
-          }
-          WorkInfo.State.CANCELLED -> {
-            isDownloading = false
-            downloadProgress = 0f
-          }
-          else -> {}
-        }
-      }
-  }
-
-  LaunchedEffect(isDownloadComplete, downloadedFile) {
-    if (isDownloadComplete && downloadedFile != null) {
-      if (!downloadedFile!!.exists()) {
-        isDownloadComplete = false
-        downloadedFile = null
-        downloadProgress = 0f
-      }
-    }
+    WorkManager.getInstance(context).cancelUniqueWork("update_download")
   }
 
   fun triggerUpdateCheck() {
@@ -222,9 +160,7 @@ fun UpdateScreen(navController: NavHostController) {
   }
 
   LaunchedEffect(Unit) {
-    if (autoUpdateCheckEnabled) {
-      triggerUpdateCheck()
-    }
+    triggerUpdateCheck()
   }
 
   val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -288,7 +224,7 @@ fun UpdateScreen(navController: NavHostController) {
               AnimatedActionButton(
                 text = stringResource(R.string.check_for_update),
                 onClick = { triggerUpdateCheck() },
-                enabled = currentStatus !is EchoUpdateStatus.Checking && !isDownloading,
+                enabled = currentStatus !is EchoUpdateStatus.Checking,
                 modifier = Modifier.fillMaxWidth(),
               )
             }
@@ -302,82 +238,11 @@ fun UpdateScreen(navController: NavHostController) {
                   onClick = { navController.navigateUp() },
                   modifier = Modifier.weight(1f),
                   isOutlined = true,
-                  enabled = !isDownloading,
                 )
                 AnimatedActionButton(
-                  text =
-                    if (isDownloading) "${(downloadProgress * 100).toInt()}%"
-                    else if (isDownloadComplete) stringResource(R.string.install)
-                    else stringResource(R.string.update_available),
-                  onClick = {
-                    if (isDownloadComplete) {
-                      val file = downloadedFile
-                      if (file == null || !file.exists()) {
-                        isDownloadComplete = false
-                        downloadedFile = null
-                        downloadProgress = 0f
-                        return@AnimatedActionButton
-                      }
-                      file.let { f ->
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                          if (!context.packageManager.canRequestPackageInstalls()) {
-                            val intent =
-                              Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-                                .apply { data = Uri.parse("package:${context.packageName}") }
-                            context.startActivity(intent)
-                            return@let
-                          }
-                        }
-                        val uri =
-                          FileProvider.getUriForFile(
-                            context,
-                            "${context.packageName}.FileProvider",
-                            file,
-                          )
-                        val installIntent =
-                          Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                          }
-                        ContextCompat.startActivity(context, installIntent, null)
-                      }
-                    } else {
-                      val urlToDownload =
-                        currentStatus.apkUrl
-                          ?: "https://github.com/prasanna172605/Snugle-Musix/releases/download/${currentStatus.version}/echomusic.apk"
-
-                      val constraints =
-                        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-
-                      val downloadRequest =
-                        OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
-                          .setInputData(
-                            workDataOf(
-                              "apk_url" to urlToDownload,
-                              "version" to currentStatus.version,
-                              "file_size" to currentStatus.size,
-                            ),
-                          )
-                          .setConstraints(constraints)
-                          .setBackoffCriteria(
-                            BackoffPolicy.EXPONENTIAL,
-                            10,
-                            java.util.concurrent.TimeUnit.SECONDS,
-                          )
-                          .addTag("update_download")
-                          .build()
-                      WorkManager.getInstance(context)
-                        .enqueueUniqueWork(
-                          "update_download",
-                          ExistingWorkPolicy.REPLACE,
-                          downloadRequest,
-                        )
-                      isDownloading = true
-                    }
-                  },
+                  text = stringResource(R.string.update_available),
+                  onClick = { context.safeOpenUri(SnuggleReleasePolicy.tagPage(currentStatus.version)) },
                   modifier = Modifier.weight(1f),
-                  enabled = !isDownloading || isDownloadComplete,
                 )
               }
             }
@@ -529,29 +394,6 @@ fun UpdateScreen(navController: NavHostController) {
                     Spacer(modifier = Modifier.height(24.dp))
                   }
 
-                  if (isDownloading) {
-                    if (downloadProgress > 0f) {
-                      androidx.compose.material3.LinearProgressIndicator(
-                        progress = downloadProgress,
-                        modifier =
-                          Modifier.fillMaxWidth()
-                            .height(8.dp)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                      )
-                    } else {
-                      androidx.compose.material3.LinearProgressIndicator(
-                        modifier =
-                          Modifier.fillMaxWidth()
-                            .height(8.dp)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                      )
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                  }
                 }
               }
               else -> {}
@@ -567,7 +409,7 @@ const val PREFS_NAME = "settings"
 const val KEY_AUTO_UPDATE_CHECK = "auto_update_check"
 const val KEY_LAST_CHECKED_TIME = "last_checked_time"
 const val KEY_BETA_UPDATES = "beta_updates"
-const val KEY_UPDATE_AVAILABLE = "update_available"
+const val KEY_UPDATE_AVAILABLE = "snuggle_update_available_v1"
 
 fun getUpdateAvailableState(context: Context): Boolean {
   val sharedPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -631,31 +473,8 @@ private fun formatGitHubDate(githubDate: String): String =
     githubDate
   }
 
-fun isNewerVersion(latestVersion: String, currentVersion: String): Boolean {
-  val latestVersionClean = latestVersion.removePrefix("b").removePrefix("v")
-  val currentVersionClean = currentVersion.removePrefix("b").removePrefix("v")
-
-  val latestParts = latestVersionClean.split(".").map { it.toIntOrNull() ?: 0 }
-  val currentParts = currentVersionClean.split(".").map { it.toIntOrNull() ?: 0 }
-
-  for (i in 0 until maxOf(latestParts.size, currentParts.size)) {
-    val latest = latestParts.getOrElse(i) { 0 }
-    val current = currentParts.getOrElse(i) { 0 }
-    when {
-      latest > current -> return true
-      latest < current -> return false
-    }
-  }
-
-  if (latestVersionClean == currentVersionClean) {
-    val latestIsBeta = latestVersion.startsWith("b")
-    val currentIsBeta = currentVersion.startsWith("b")
-
-    if (currentIsBeta && !latestIsBeta) return true
-  }
-
-  return false
-}
+fun isNewerVersion(latestVersion: String, currentVersion: String): Boolean =
+  SnuggleReleasePolicy.isNewer(latestVersion, currentVersion)
 
 suspend fun checkForUpdate(
   context: Context,
@@ -674,15 +493,14 @@ suspend fun checkForUpdate(
 ) {
   withContext(Dispatchers.IO) {
     try {
-      val url = URL("https://api.github.com/repos/EchoMusicApp/Echo-Music/releases/latest")
-      val json = url.openStream().bufferedReader().use { it.readText() }
+      val json = openTimedStream(SnuggleReleasePolicy.LATEST_API).bufferedReader().use { it.readText() }
       val targetRelease = JSONObject(json)
 
       val currentVersion = BuildConfig.VERSION_NAME
       val targetTagName = targetRelease.getString("tag_name")
-      val currentClean = currentVersion.removePrefix("b").removePrefix("v").trim()
-      val targetClean = targetTagName.removePrefix("b").removePrefix("v").trim()
-      val shouldShow = currentClean != targetClean
+      val shouldShow =
+        !targetRelease.optBoolean("draft") && !targetRelease.optBoolean("prerelease") &&
+          isNewerVersion(targetTagName, currentVersion)
 
       if (shouldShow) {
         val tagWithPrefix = targetRelease.getString("tag_name")
@@ -696,7 +514,7 @@ suspend fun checkForUpdate(
             URL(
               "https://github.com/prasanna172605/Snugle-Musix/releases/download/$tagWithPrefix/changelog.json",
             )
-          val changelogJson = changelogUrl.openStream().bufferedReader().use { it.readText() }
+          val changelogJson = openTimedStream(changelogUrl.toString()).bufferedReader().use { it.readText() }
           val changelogData = JSONObject(changelogJson)
 
           description = changelogData.optString("description").takeIf { it.isNotEmpty() }
@@ -739,12 +557,14 @@ suspend fun checkForUpdate(
           val assetName = asset.getString("name")
           if (
             assetName.endsWith(".apk", ignoreCase = true) &&
-              !assetName.lowercase().contains("debug")
+              !assetName.lowercase().contains("debug") &&
+              SnuggleReleasePolicy.isOwnApk(tagWithPrefix, asset.optString("browser_download_url"))
           ) {
             val apkSizeInBytes = asset.getLong("size")
             apkSizeInMB = String.format("%.1f", apkSizeInBytes / (1024.0 * 1024.0))
             apkDownloadUrl = asset.getString("browser_download_url")
-            break
+            if (assetName.contains("universal", ignoreCase = true) &&
+                assetName.contains("gms", ignoreCase = true)) break
           }
         }
 
@@ -796,11 +616,12 @@ data class WhatsNewInfo(
  * URLConnection defaults both connect and read timeouts to 0 (infinite) — opening a stream without
  * setting them can hang this Dispatchers.IO call indefinitely on a stalled request.
  */
-private fun openTimedStream(url: String): java.io.InputStream =
+internal fun openTimedStream(url: String): java.io.InputStream =
   (URL(url).openConnection() as java.net.URLConnection)
     .apply {
       connectTimeout = 15_000
       readTimeout = 15_000
+      setRequestProperty("User-Agent", "Snuggle-Musix-Updater")
     }
     .getInputStream()
 
@@ -814,7 +635,7 @@ suspend fun fetchChangelogForVersion(currentVersion: String): WhatsNewInfo? =
     try {
       val cleanCurrent = currentVersion.removePrefix("b").removePrefix("v").trim()
       val releasesJson =
-        openTimedStream("https://api.github.com/repos/EchoMusicApp/Echo-Music/releases")
+        openTimedStream(SnuggleReleasePolicy.RELEASES_API)
           .bufferedReader()
           .use { it.readText() }
       val releases = JSONArray(releasesJson)
