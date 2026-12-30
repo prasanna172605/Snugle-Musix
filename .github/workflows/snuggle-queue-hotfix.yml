@@ -14,7 +14,7 @@ jobs:
       github.repository == 'prasanna172605/Snugle-Musix' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'fix: Snuggle Musix v1.0.6 queue hotfix'))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: actions/setup-java@v4

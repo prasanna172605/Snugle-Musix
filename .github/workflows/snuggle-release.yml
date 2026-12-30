@@ -16,7 +16,7 @@ jobs:
       github.repository == 'prasanna172605/Snugle-Musix' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'release: Snuggle Musix v1.0.6'))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: actions/setup-java@v4
@@ -95,7 +95,7 @@ jobs:
       github.repository == 'prasanna172605/Snugle-Musix' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'release: Snuggle Musix v1.0.6'))
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: actions/setup-java@v4
@@ -152,7 +152,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with:
           pattern: snuggle-*-v1.0.6
