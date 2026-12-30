@@ -110,6 +110,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
@@ -122,6 +123,7 @@ import snuggle.musix.aberrant.constants.ListItemHeight
 import snuggle.musix.aberrant.constants.PlayerBackgroundStyle
 import snuggle.musix.aberrant.constants.QueueEditLockKey
 import snuggle.musix.aberrant.constants.ShowCommentButtonKey
+import snuggle.musix.aberrant.constants.SimilarContent
 import snuggle.musix.aberrant.constants.UseNewPlayerDesignKey
 import snuggle.musix.aberrant.snugglemusix.AudioDeviceBottomSheet
 import snuggle.musix.aberrant.snugglemusix.isBluetoothHeadphoneConnected
@@ -686,6 +688,33 @@ fun Queue(
     val queueTitle by playerConnection.queueTitle.collectAsState()
     val queueWindows by playerConnection.queueWindows.collectAsState()
     val automix by playerConnection.service.automixItems.collectAsState()
+    val (showSimilarSongs) = rememberPreference(SimilarContent, defaultValue = true)
+    val suggestionSeed = mediaMetadata
+    val seedId = suggestionSeed?.id
+    var relatedSuggestions by remember(seedId) { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var loadingSuggestions by remember(seedId) { mutableStateOf(false) }
+    var suggestionsLoaded by remember(seedId) { mutableStateOf(false) }
+    var suggestionRetry by remember(seedId) { mutableStateOf(0) }
+    LaunchedEffect(seedId, state.isExpanded, showSimilarSongs, suggestionRetry, isEpisode) {
+      if (!showSimilarSongs || !state.isExpanded || suggestionSeed == null || isEpisode || suggestionsLoaded) return@LaunchedEffect
+      loadingSuggestions = true
+      try {
+        relatedSuggestions = playerConnection.service.similarSongsFor(suggestionSeed)
+        suggestionsLoaded = true
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        suggestionsLoaded = true
+      } finally {
+        loadingSuggestions = false
+      }
+    }
+    val queuedIds = remember(queueWindows) { queueWindows.map { it.mediaItem.mediaId }.toSet() }
+    val similarSongs = remember(automix, relatedSuggestions, queuedIds, seedId) {
+      (automix + relatedSuggestions).filter {
+        it.mediaId != seedId && it.mediaId !in queuedIds && it.metadata != null
+      }.distinctBy { it.mediaId }.take(20)
+    }
     val mutableQueueWindows = remember { mutableStateListOf<Timeline.Window>() }
     val queueLength =
       remember(queueWindows) { queueWindows.sumOf { it.mediaItem.metadata!!.duration } }
@@ -1443,31 +1472,49 @@ fun Queue(
             }
           }
 
-          if (automix.isNotEmpty()) {
+          if (showSimilarSongs && seedId != null && !isEpisode && !inSelectMode) {
             item(key = "automix_divider") {
               if (isNothing) {
                 NothingSectionHeader(
-                  title = stringResource(R.string.similar_content),
+                  title = stringResource(R.string.queue_similar_songs),
                   modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
               } else {
                 Text(
-                  text = stringResource(R.string.similar_content),
+                  text = stringResource(R.string.queue_similar_songs),
                   modifier = Modifier.padding(start = 16.dp),
                 )
               }
             }
 
+            if (similarSongs.isEmpty()) {
+              item(key = "similar_empty") {
+                Row(
+                  modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text = stringResource(if (loadingSuggestions || !suggestionsLoaded) R.string.loading else R.string.queue_no_similar_songs),
+                    modifier = Modifier.weight(1f),
+                  )
+                  if (suggestionsLoaded && !loadingSuggestions) {
+                    TextButton(onClick = { suggestionsLoaded = false; suggestionRetry++ }) {
+                      Text(stringResource(R.string.queue_retry_suggestions))
+                    }
+                  }
+                }
+              }
+            }
             itemsIndexed(
-              items = automix,
-              key = { _, it -> it.mediaId },
+              items = similarSongs,
+              key = { _, it -> "similar:" + it.mediaId },
             ) { index, item ->
               Row(
                 horizontalArrangement = Arrangement.Center,
               ) {
                 MediaMetadataListItem(
                   mediaMetadata = item.metadata!!,
-                  shape = listItemShape(index, automix.size),
+                  shape = listItemShape(index, similarSongs.size),
                   color =
                     if (isNothing) nothingTokens.surface1
                     else MaterialTheme.colorScheme.surfaceVariant,
@@ -1476,28 +1523,26 @@ fun Queue(
                     if (!isListenTogetherGuest) {
                       IconButton(
                         onClick = {
-                          playerConnection.service.playNextAutomix(
-                            item,
-                            index,
-                          )
+                          if (playerConnection.queueWindows.value.none { it.mediaItem.mediaId == item.mediaId }) {
+                            playerConnection.playNext(item)
+                          }
                         },
                       ) {
                         Icon(
                           painter = painterResource(R.drawable.playlist_play),
-                          contentDescription = null,
+                          contentDescription = stringResource(R.string.play_next),
                         )
                       }
                       IconButton(
                         onClick = {
-                          playerConnection.service.addToQueueAutomix(
-                            item,
-                            index,
-                          )
+                          if (playerConnection.queueWindows.value.none { it.mediaItem.mediaId == item.mediaId }) {
+                            playerConnection.addToQueue(item)
+                          }
                         },
                       ) {
                         Icon(
                           painter = painterResource(R.drawable.queue_music),
-                          contentDescription = null,
+                          contentDescription = stringResource(R.string.add_to_queue),
                         )
                       }
                     }

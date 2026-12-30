@@ -21,6 +21,33 @@ object SearchContextPolicy {
     val seed: Facts,
     val explicitContext: Boolean,
   ) {
+    /**
+     * The search catalog's results already reflect the exact query. Missing year/language
+     * fields are common, particularly on a fresh install. Accept those results as
+     * contextual matches, but never override a known mismatch or an explicit artist.
+     * Radio candidates have no such query provenance; require actual related credits.
+     */
+    fun acceptsContextual(candidate: Facts, fromSearchResults: Boolean): Boolean {
+      if (candidate.id == seed.id || candidate.isEpisode || language == "__ambiguous__") return false
+      val candidateLanguages = labelledLanguages(candidate)
+      if (language != null && candidateLanguages.any { it != language }) return false
+      if (candidateLanguages.size > 1) return false
+      val candidateDecade = candidate.releaseYear?.div(10)?.times(10)
+      if (decade != null && candidateDecade != null && candidateDecade != decade) return false
+      if (artist != null && candidate.credits.none { sameCredit(artist, it) }) return false
+      val sharedCredit = seed.credits.any { a -> candidate.credits.any { b -> sameCredit(a, b) } }
+      val sameAlbum = !seed.albumId.isNullOrBlank() && seed.albumId == candidate.albumId
+      // An exact query (e.g. 80s Tamil songs) is stronger context than unrestricted radio.
+      if (fromSearchResults && explicitContext) return true
+      // Individual song searches often return many versions. Prefer related recordings
+      // with a common catalog credit; never use title similarity as a substitute.
+      if (fromSearchResults) return sharedCredit || sameAlbum
+      // Only same-album evidence can fill an unknown *explicitly requested* era/language
+      // in radio. For individual song radio, a shared credit is a useful fallback.
+      if (explicitContext && (decade != null || language != null)) return sameAlbum && sharedCredit
+      return sharedCredit || sameAlbum
+    }
+
     fun accepts(candidate: Facts): Boolean {
       if (candidate.id == seed.id || candidate.isEpisode) return false
       val candidateLanguage = languageOf(candidate)
@@ -63,13 +90,15 @@ object SearchContextPolicy {
   }.keys
 
   /** A language qualifier in catalog title/album metadata, not just a name in Tamil script. */
-  fun languageOf(facts: Facts): String? {
+  fun languageOf(facts: Facts): String? = labelledLanguages(facts).singleOrNull()
+
+  private fun labelledLanguages(facts: Facts): Set<String> {
     val text = listOfNotNull(facts.title, facts.albumTitle).joinToString(" ")
     val found = languages.filterValues { names -> names.any { name ->
       val escaped = Regex.escape(name)
       Regex("""(?:[\[(]\s*$escaped\s*[\])])|(?<![\p{L}\p{M}\p{N}])$escaped\s+(?:version|song[s]?|audio|soundtrack|film|hits|music|original)(?![\p{L}\p{M}\p{N}])""", RegexOption.IGNORE_CASE).containsMatchIn(text)
     } }.keys
-    return found.singleOrNull()
+    return found
   }
 
   private fun canonical(text: String): String {

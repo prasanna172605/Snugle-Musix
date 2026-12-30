@@ -1,0 +1,95 @@
+name: Android queue hotfix build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: >-
+      github.repository == 'prasanna172605/Snugle-Musix' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'fix: Snuggle Musix v1.0.6 queue hotfix'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up SDK and Gradle memory
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          # The runner already provides its Android 37 preview/platform. Match
+          # the existing CI setup instead of requesting an unavailable SDK alias.
+          ls "$ANDROID_HOME/platforms"
+          "$sdkmanager" --install 'ndk;28.2.13676358'
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || "$sdkmanager" --install 'build-tools;36.0.0'
+          printf '%s\n' 'android.useAndroidX=true' 'android.nonTransitiveRClass=false' 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' 'kotlin.daemon.jvmargs=-Xmx2g' 'org.gradle.parallel=false' 'org.gradle.workers.max=2' > gradle.properties
+          chmod +x gradlew
+      - name: Pre-fetch Robolectric test runtimes
+        run: |
+          for ver in 13-robolectric-9030017-i7 15-robolectric-12650502-i7; do
+            dir="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$ver"
+            mkdir -p "$dir"
+            curl -fsSL --retry 5 --retry-delay 3 "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/$ver/android-all-instrumented-$ver.jar" -o "$dir/android-all-instrumented-$ver.jar"
+          done
+      - name: Test Android
+        run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest :lyrics:testDebugUnitTest :innertube:jvmTest :playback:testGmsDebugUnitTest :app:testUniversalGmsDebugUnitTest
+      - name: Build Android release candidate
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f keystore.jks' EXIT
+          if [[ -n "$KEYSTORE_BASE64" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" && -n "$STORE_PASSWORD" ]]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore.jks
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            ./gradlew --no-daemon --max-workers=2 :app:assembleUniversalGmsRelease
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Original signing credentials unavailable. Building an unsigned candidate only; it cannot be installed or released."
+            ./gradlew --no-daemon --max-workers=2 :app:assembleUniversalGmsRelease -PunsignedReleaseCandidate=true
+          fi
+      - name: Verify release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          set -euo pipefail
+          mkdir -p candidate previous
+          mapfile -t apks < <(find app/build/outputs/apk -path '*/release/*.apk' -type f -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          tv="$ANDROID_HOME/build-tools/36.0.0"
+          "$tv/aapt" dump badging "${apks[0]}" | grep -F "package: name='com.snuggle.music' versionCode='2007' versionName='1.0.6'"
+          if [[ "$SIGNED" == true ]]; then
+            "$tv/apksigner" verify --print-certs "${apks[0]}" | tee /tmp/new-signature
+            gh release download v1.0.6 -R "${{ github.repository }}" --pattern 'Snuggle-Musix-v1.0.6-universal-gms.apk' --dir previous
+            "$tv/apksigner" verify --print-certs previous/*.apk > /tmp/old-signature
+            diff <(grep 'certificate SHA-256 digest:' /tmp/old-signature) <(grep 'certificate SHA-256 digest:' /tmp/new-signature)
+            cp "${apks[0]}" candidate/Snuggle-Musix-v1.0.6-universal-gms.apk
+          else
+            if "$tv/apksigner" verify "${apks[0]}"; then
+              echo "::error::Unsigned candidate unexpectedly has a signer"; exit 1
+            fi
+            cp "${apks[0]}" candidate/Snuggle-Musix-v1.0.6-build2007-unsigned.apk
+          fi
+          (cd candidate && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snuggle-android-v1.0.6-build2007-${{ steps.signing.outputs.signed == 'true' && 'signed' || 'unsigned' }}
+          path: candidate/*
+          if-no-files-found: error

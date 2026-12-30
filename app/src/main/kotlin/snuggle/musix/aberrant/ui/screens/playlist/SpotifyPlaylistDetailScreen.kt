@@ -108,6 +108,7 @@ import snuggle.musix.aberrant.ui.theme.nothing
 import snuggle.musix.aberrant.utils.joinByBullet
 import snuggle.musix.aberrant.utils.listItemShape
 import snuggle.musix.aberrant.utils.makeTimeString
+import snuggle.musix.aberrant.utils.SongShareCards
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -268,13 +269,9 @@ fun SpotifyPlaylistDetailScreen(
                   } else {
                     "https://open.spotify.com/playlist/$playlistId"
                   }
-                val intent =
-                  Intent().apply {
-                    action = Intent.ACTION_SEND
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "$effectiveTitle: $shareUrl")
-                  }
-                context.startActivity(Intent.createChooser(intent, null))
+                SongShareCards.showPlaylist(context, effectiveTitle,
+                  context.resources.getQuantityString(R.plurals.n_song, uiState.tracks.size, uiState.tracks.size),
+                  "$effectiveTitle: $shareUrl")
               },
             )
           }
@@ -378,13 +375,13 @@ fun SpotifyPlaylistDetailScreen(
               IconButton(
                 onClick = {
                   val trackUrl = "https://open.spotify.com/track/${track.id}"
-                  val intent =
-                    Intent().apply {
-                      action = Intent.ACTION_SEND
+                  SongShareCards.show(context, track.name, track.artists.joinToString(", ") { it.name }, R.string.share_song_link) {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
                       type = "text/plain"
                       putExtra(Intent.EXTRA_TEXT, "${track.name}: $trackUrl")
                     }
-                  context.startActivity(Intent.createChooser(intent, null))
+                    context.startActivity(Intent.createChooser(intent, null))
+                  }
                 },
               ) {
                 Icon(

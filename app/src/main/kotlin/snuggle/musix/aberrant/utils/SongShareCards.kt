@@ -1,8 +1,10 @@
 package snuggle.musix.aberrant.utils
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -12,16 +14,20 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import java.io.File
 import java.io.OutputStream
 import kotlin.math.sin
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,65 +39,127 @@ import snuggle.musix.aberrant.R
  * lookup or borrowed artwork is used. The existing link/file action remains available.
  */
 internal object SongShareCards {
+  private fun activityFrom(context: Context): Activity? {
+    var current = context
+    while (current is ContextWrapper) {
+      if (current is Activity) return current
+      val base = current.baseContext
+      if (base === current) break
+      current = base
+    }
+    return current as? Activity
+  }
+
+  /** A fresh Activity-window dialog survives dismissal of a nested player/menu ContextWrapper. */
   fun show(
     context: Context,
     title: String,
     artist: String,
     originalActionLabel: Int,
+    playlist: Boolean = false,
     shareOriginal: () -> Unit,
   ) {
-    AlertDialog.Builder(context)
-      .setTitle(R.string.share)
-      .setItems(
-        arrayOf(
-          context.getString(originalActionLabel),
-          context.getString(R.string.share_song_card),
-          context.getString(R.string.share_song_card_animated),
-        ),
-      ) { _, index ->
-        if (index == 0) shareOriginal()
-        else CoroutineScope(Dispatchers.Main).launch {
-          val animated = index == 2
-          try {
-            val uri = withContext(Dispatchers.IO) {
-              val folder = File(context.cacheDir, "song_share_cards").apply { mkdirs() }
-              val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-              folder.listFiles()?.filter { it.isFile && it.lastModified() < cutoff }
-                ?.forEach { it.delete() }
-              val suffix = if (animated) "gif" else "png"
-              val file = File(folder, "${UUID.randomUUID()}.$suffix")
-              try {
-                file.outputStream().buffered().use { stream ->
-                  if (animated) {
-                    writeAnimation(stream, title, artist)
-                  } else {
-                    val card = render(title, artist)
+    val activity = activityFrom(context)
+    if (activity == null || activity.isFinishing || activity.isDestroyed) {
+      Toast.makeText(context, R.string.share_song_card_failed, Toast.LENGTH_SHORT).show()
+      return
+    }
+    activity.window.decorView.post {
+      if (activity.isFinishing || activity.isDestroyed) return@post
+      try {
+        AlertDialog.Builder(activity)
+          .setTitle(R.string.share)
+          .setItems(
+            arrayOf(
+              activity.getString(originalActionLabel),
+              activity.getString(if (playlist) R.string.share_playlist_card else R.string.share_song_card),
+              activity.getString(if (playlist) R.string.share_playlist_card_animated else R.string.share_song_card_animated),
+            ),
+          ) { _, index ->
+            if (index == 0) {
+              shareOriginal()
+            } else {
+              val scope = (activity as? LifecycleOwner)?.lifecycleScope ?: CoroutineScope(Dispatchers.Main)
+              scope.launch {
+                val animated = index == 2
+                Toast.makeText(activity, R.string.preparing_share_card, Toast.LENGTH_SHORT).show()
+                try {
+                  val uri = withContext(Dispatchers.IO) {
+                    val folder = File(activity.cacheDir, "song_share_cards")
+                    check(folder.isDirectory || folder.mkdirs())
+                    val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+                    folder.listFiles()?.filter { it.isFile && it.lastModified() < cutoff }
+                      ?.forEach { it.delete() }
+                    val suffix = if (animated) "gif" else "png"
+                    val file = File(folder, "${UUID.randomUUID()}.$suffix")
                     try {
-                      check(card.compress(Bitmap.CompressFormat.PNG, 100, stream))
-                    } finally {
-                      card.recycle()
+                      file.outputStream().buffered().use { stream ->
+                        if (animated) {
+                          writeAnimation(stream, title, artist)
+                        } else {
+                          val card = render(title, artist)
+                          try {
+                            check(card.compress(Bitmap.CompressFormat.PNG, 100, stream))
+                          } finally {
+                            card.recycle()
+                          }
+                        }
+                      }
+                      check(file.length() > 0)
+                      FileProvider.getUriForFile(activity, "${activity.packageName}.FileProvider", file)
+                    } catch (error: Exception) {
+                      file.delete()
+                      throw error
                     }
                   }
+                  if (!activity.isFinishing && !activity.isDestroyed) {
+                    val send = createImageShareIntent(uri, animated)
+                    val chooser = Intent.createChooser(send, activity.getString(
+                      if (playlist) {
+                        if (animated) R.string.share_playlist_card_animated else R.string.share_playlist_card
+                      } else {
+                        if (animated) R.string.share_song_card_animated else R.string.share_song_card
+                      },
+                    )).apply {
+                      clipData = send.clipData
+                      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    activity.startActivity(chooser)
+                  }
+                } catch (e: CancellationException) {
+                  throw e
+                } catch (e: Exception) {
+                  android.util.Log.w("SnuggleShare", "Unable to prepare share card", e)
+                  Toast.makeText(activity, R.string.share_song_card_failed, Toast.LENGTH_SHORT).show()
                 }
-              } catch (error: Exception) {
-                file.delete()
-                throw error
               }
-              FileProvider.getUriForFile(context, "${context.packageName}.FileProvider", file)
             }
-            val intent = Intent(Intent.ACTION_SEND).apply {
-              type = if (animated) "image/gif" else "image/png"
-              putExtra(Intent.EXTRA_STREAM, uri)
-              clipData = ClipData.newRawUri("Song card", uri)
-              addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(Intent.createChooser(intent, context.getString(if (animated) R.string.share_song_card_animated else R.string.share_song_card)))
-          } catch (_: Exception) {
-            Toast.makeText(context, R.string.share_song_card_failed, Toast.LENGTH_SHORT).show()
           }
-        }
+          .show()
+      } catch (e: Exception) {
+        android.util.Log.w("SnuggleShare", "Unable to open share options", e)
+        Toast.makeText(activity, R.string.share_song_card_failed, Toast.LENGTH_SHORT).show()
       }
-      .show()
+    }
+  }
+
+  internal fun createImageShareIntent(uri: Uri, animated: Boolean): Intent =
+    Intent(Intent.ACTION_SEND).apply {
+      type = if (animated) "image/gif" else "image/png"
+      putExtra(Intent.EXTRA_STREAM, uri)
+      clipData = ClipData.newRawUri("Snuggle Musix card", uri)
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+  fun showPlaylist(context: Context, title: String, subtitle: String, shareText: String) {
+    show(context, title, subtitle, R.string.share_playlist_original, playlist = true) {
+      val activity = activityFrom(context) ?: return@show
+      val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, shareText)
+      }
+      activity.startActivity(Intent.createChooser(intent, null))
+    }
   }
 
   /** Bitmap-only renderer: bounded dimensions and bidi-aware wrapping for Tamil / long titles. */

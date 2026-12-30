@@ -13,7 +13,7 @@ jobs:
   build:
     name: Build Signed APK
     if: >-
-      github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'release: Snuggle Musix v1.0.6')
+      github.event_name != 'push' || (!startsWith(github.event.head_commit.message, 'release: Snuggle Musix v1.0.6') && !startsWith(github.event.head_commit.message, 'fix: Snuggle Musix v1.0.6 queue hotfix'))
     runs-on: ubuntu-latest
 
     steps:

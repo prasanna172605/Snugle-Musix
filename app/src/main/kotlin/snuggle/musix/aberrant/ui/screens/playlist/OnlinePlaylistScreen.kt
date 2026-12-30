@@ -1,9 +1,9 @@
 package snuggle.musix.aberrant.ui.screens.playlist
 
+import snuggle.musix.aberrant.utils.SongShareCards
 import snuggle.musix.aberrant.ui.component.LocalGlassEffectConfig
 import snuggle.musix.aberrant.ui.component.snuggleLocalGlassSurface
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -966,13 +966,8 @@ private fun OnlinePlaylistHeader(
         val shareGlass = !isNothing && LocalGlassEffectConfig.current.globalEnabled
         Surface(
           onClick = {
-            val intent =
-              Intent().apply {
-                action = Intent.ACTION_SEND
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, playlist.shareLink)
-              }
-            context.startActivity(Intent.createChooser(intent, null))
+            SongShareCards.showPlaylist(context, playlist.title,
+              playlist.author?.name ?: playlist.songCountText.orEmpty(), playlist.shareLink)
           },
           shape = CircleShape,
           color =

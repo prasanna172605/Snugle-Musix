@@ -1,7 +1,6 @@
 package snuggle.musix.aberrant.ui.menu
 
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -18,6 +17,7 @@ import snuggle.musix.aberrant.db.entities.Playlist
 import snuggle.musix.aberrant.db.entities.PlaylistSong
 import snuggle.musix.aberrant.ui.component.Material3MenuGroup
 import snuggle.musix.aberrant.ui.component.Material3MenuItemData
+import snuggle.musix.aberrant.utils.SongShareCards
 
 @Composable
 fun LocalPlaylistMenu(
@@ -166,15 +166,9 @@ fun LocalPlaylistMenu(
             } else {
               songs.joinToString("\n") { it.song.song.title }
             }
-          val sendIntent: Intent =
-            Intent().apply {
-              action = Intent.ACTION_SEND
-              putExtra(Intent.EXTRA_TEXT, shareText)
-              type = "text/plain"
-            }
-          val shareIntent = Intent.createChooser(sendIntent, null)
-          context.startActivity(shareIntent)
           onDismiss()
+          SongShareCards.showPlaylist(context, playlist.playlist.name,
+            context.resources.getQuantityString(R.plurals.n_song, songs.size, songs.size), shareText)
         },
       ),
     )

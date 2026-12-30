@@ -3120,6 +3120,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     playWhenReady: Boolean,
     restoredShuffledIndices: List<Int>?,
   ) {
+    val generation = queueGeneration
     val initialStatus =
       withContext(Dispatchers.IO) {
         queue
@@ -3130,6 +3131,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               dataStore.get(snuggle.musix.aberrant.constants.DataSaverEnabledKey, false),
           )
       }
+    if (queueGeneration != generation || currentQueue !== queue) return
     if (queue.preloadItem != null && player.playbackState == STATE_IDLE) return
     if (initialStatus.title != null) {
       queueTitle = initialStatus.title
@@ -3141,12 +3143,15 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     if (queue.preloadItem != null) {
       val safeIndex =
         initialStatus.mediaItemIndex.coerceIn(0, (initialStatus.items.size - 1).coerceAtLeast(0))
-      player.addMediaItems(0, initialStatus.items.subList(0, safeIndex))
+      val existingIds = if (queue.keepsSearchContext()) {
+        (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
+      } else emptySet()
+      player.addMediaItems(0, initialStatus.items.subList(0, safeIndex).filterNot { it.mediaId in existingIds })
       player.addMediaItems(
         initialStatus.items.subList(
           (safeIndex + 1).coerceAtMost(initialStatus.items.size),
           initialStatus.items.size,
-        ),
+        ).filterNot { it.mediaId in existingIds },
       )
       resyncCastQueueIfCasting()
     } else {
@@ -3309,6 +3314,46 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       }
     }
   }
+
+  /** Suggestions are metadata only. The caller must explicitly insert a chosen item. */
+  suspend fun similarSongsFor(seed: MediaMetadata): List<MediaItem> =
+    withContext(Dispatchers.IO) {
+      if (seed.musicVideoType ==
+        com.music.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs
+          .WatchEndpointMusicConfig.MUSIC_VIDEO_TYPE_PODCAST_EPISODE
+      ) return@withContext emptyList()
+
+      val cached = try {
+        database.relatedSongs(seed.id).map { it.toMediaMetadata().toMediaItem() }
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        emptyList()
+      }
+      val online = if (YOUTUBE_VIDEO_ID.matches(seed.id)) {
+        withTimeoutOrNull(8_000) {
+          // Existing catalog recommendation endpoint; never resolve or download audio here.
+          try {
+            val next = YouTube.next(WatchEndpoint(videoId = seed.id)).getOrNull()
+            val related = next?.relatedEndpoint?.let { YouTube.related(it).getOrNull()?.songs }.orEmpty()
+            (related + next?.items.orEmpty()).filterNot { it.isPodcastEpisode }.map { it.toMediaItem() }
+          } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+          } catch (_: Exception) {
+            emptyList()
+          }
+        }.orEmpty()
+      } else emptyList()
+      (cached + online)
+        .filter { it.mediaId != seed.id && it.metadata != null }
+        .distinctBy { it.mediaId }
+        .filterExplicit(dataStore.get(HideExplicitKey, false))
+        .filterVideoSongs(
+          dataStore.get(HideVideoSongsKey, false) ||
+            dataStore.get(snuggle.musix.aberrant.constants.DataSaverEnabledKey, false),
+        )
+        .take(60)
+    }
 
   fun getAutomixAlbum(albumId: String) {
     scope.launch(SilentHandler) {
@@ -4266,6 +4311,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         (currentQueue as? SpotifyQueue)?.hasPendingSongs() == true
     if (
       reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
+        !queueStatusPending &&
         player.mediaItemCount - player.currentMediaItemIndex <= 5 &&
         currentQueue.hasNextPage() &&
         (hasPendingSongs ||
@@ -4300,7 +4346,11 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               currentQueue === queueAtStart &&
               currentQueue != EmptyQueue
           ) {
-            player.addMediaItems(mediaItems)
+            val newItems = if (queueAtStart.keepsSearchContext()) {
+              val existing = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
+              mediaItems.filterNot { it.mediaId in existing }
+            } else mediaItems
+            player.addMediaItems(newItems)
             if (player.shuffleModeEnabled) {
               val shufflePlaylistFirst = dataStore.get(ShufflePlaylistFirstKey, false)
               applyShuffleOrder(

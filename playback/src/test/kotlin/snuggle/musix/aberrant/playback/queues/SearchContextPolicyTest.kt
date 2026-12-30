@@ -57,4 +57,30 @@ class SearchContextPolicyTest {
     assertFalse(policy.accepts(track("unknown-album", "Other song", null)))
     assertFalse(policy.accepts(track("foreign", "Other song", null, listOf(other), albumId = "original")))
   }
+
+  @Test fun coldCatalogSearchKeepsQueryResultsWithoutOverridingKnownFacts() {
+    val policy = SearchContextPolicy.resolve("80s Tamil songs", track("seed", "Song", null), emptyList())
+    assertTrue(policy.acceptsContextual(track("cold", "Another song", null), true))
+    assertTrue(policy.acceptsContextual(track("labelled", "Song (Tamil)", null), true))
+    assertFalse(policy.acceptsContextual(track("new", "Song", 2026), true))
+    assertFalse(policy.acceptsContextual(track("foreign", "Song (Telugu)", null), true))
+    assertFalse(policy.acceptsContextual(track("conflict", "Song (Tamil) (Hindi)", null), true))
+    assertFalse(policy.acceptsContextual(track("unrestricted-radio", "Song", null), false))
+  }
+
+  @Test fun artistSearchAllowsMissingLanguageButNeverUnrelatedCredit() {
+    val policy = SearchContextPolicy.resolve("Ilaiyaraaja songs", track("seed"), listOf(raja))
+    assertTrue(policy.acceptsContextual(track("same-artist", "Song", null), true))
+    assertFalse(policy.acceptsContextual(track("other-artist", "Song", null, listOf(other)), true))
+    assertFalse(policy.acceptsContextual(track("foreign", "Song (Hindi)", null), true))
+  }
+
+  @Test fun individualSongCanUseRelatedCreditWhenCatalogIncomplete() {
+    val policy = SearchContextPolicy.resolve("Exact song title", track("seed", "Song", null), emptyList())
+    assertTrue(policy.acceptsContextual(track("related", "Another title", null), false))
+    assertFalse(policy.acceptsContextual(track("unrelated", "Some song", null, listOf(other)), false))
+    val identified = SearchContextPolicy.resolve("Exact song title", track("seed"), emptyList())
+    assertFalse(identified.acceptsContextual(track("new", "Song", 2026), false))
+    assertFalse(identified.acceptsContextual(track("foreign", "Song (Hindi)", null), false))
+  }
 }

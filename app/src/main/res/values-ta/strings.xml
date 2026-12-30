@@ -484,4 +484,11 @@
     <string name="share_song_audio">ஒலிக் கோப்பைப் பகிர்</string>
     <string name="share_song_card">பாடல் அட்டையைப் பகிர் (PNG)</string>
     <string name="share_song_card_failed">பாடல் அட்டையைப் பகிர முடியவில்லை</string>
+    <string name="queue_similar_songs">ஒத்த பாடல்கள்</string>
+    <string name="queue_no_similar_songs">பரிந்துரைகள் எதுவும் இல்லை</string>
+    <string name="queue_retry_suggestions">மீண்டும் முயற்சி</string>
+    <string name="share_playlist_original">பிளேலிஸ்ட் இணைப்பு அல்லது பட்டியலைப் பகிர்</string>
+    <string name="share_playlist_card">பிளேலிஸ்ட் அட்டையைப் பகிர் (PNG)</string>
+    <string name="share_playlist_card_animated">அசையும் பிளேலிஸ்ட் அட்டையைப் பகிர் (GIF)</string>
+    <string name="preparing_share_card">பகிர்வு அட்டை தயாராகிறது…</string>
 </resources>

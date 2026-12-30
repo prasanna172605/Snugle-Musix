@@ -1038,4 +1038,11 @@
     <string name="share_song_audio">Share audio file</string>
     <string name="share_song_card">Share song card (PNG)</string>
     <string name="share_song_card_failed">Could not share song card</string>
+    <string name="queue_similar_songs">Similar songs</string>
+    <string name="queue_no_similar_songs">No more suggestions available</string>
+    <string name="queue_retry_suggestions">Retry</string>
+    <string name="share_playlist_original">Share playlist link or list</string>
+    <string name="share_playlist_card">Share playlist card (PNG)</string>
+    <string name="share_playlist_card_animated">Share animated playlist card (GIF)</string>
+    <string name="preparing_share_card">Preparing share card…</string>
 </resources>

@@ -1,6 +1,5 @@
 package snuggle.musix.aberrant.ui.menu
 
-import android.content.Intent
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -73,6 +72,7 @@ import snuggle.musix.aberrant.ui.component.NewActionGrid
 import snuggle.musix.aberrant.ui.component.PlaylistListItem
 import snuggle.musix.aberrant.ui.component.TextFieldDialog
 import snuggle.musix.aberrant.utils.rememberPreference
+import snuggle.musix.aberrant.utils.SongShareCards
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -404,18 +404,11 @@ fun PlaylistMenu(
               enabled = dbPlaylist?.playlist?.browseId != null || songs.isNotEmpty(),
               onClick = {
                 onDismiss()
-                val intent =
-                  Intent().apply {
-                    action = Intent.ACTION_SEND
-                    type = "text/plain"
-                    putExtra(
-                      Intent.EXTRA_TEXT,
-                      dbPlaylist?.playlist?.browseId?.let {
-                        "https://music.youtube.com/playlist?list=$it"
-                      } ?: songs.joinToString("\n") { it.title },
-                    )
-                  }
-                context.startActivity(Intent.createChooser(intent, null))
+                val shareText = dbPlaylist?.playlist?.browseId?.let {
+                  "https://music.youtube.com/playlist?list=$it"
+                } ?: songs.joinToString("\n") { it.title }
+                SongShareCards.showPlaylist(context, playlist.playlist.name,
+                  context.resources.getQuantityString(R.plurals.n_song, songs.size, songs.size), shareText)
               },
             ),
           ),
@@ -805,14 +798,9 @@ fun PlaylistMenu(
                     )
                   },
                   onClick = {
-                    val intent =
-                      Intent().apply {
-                        action = Intent.ACTION_SEND
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, shareLink)
-                      }
-                    context.startActivity(Intent.createChooser(intent, null))
                     onDismiss()
+                    SongShareCards.showPlaylist(context, playlist.playlist.name,
+                      context.resources.getQuantityString(R.plurals.n_song, songs.size, songs.size), shareLink)
                   },
                 ),
               )

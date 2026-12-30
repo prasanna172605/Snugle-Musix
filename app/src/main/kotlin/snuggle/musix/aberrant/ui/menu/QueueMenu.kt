@@ -72,6 +72,7 @@ import snuggle.musix.aberrant.ui.component.Material3MenuItemData
 import snuggle.musix.aberrant.ui.component.MediaMetadataListItem
 import snuggle.musix.aberrant.ui.component.NewAction
 import snuggle.musix.aberrant.ui.component.NewActionGrid
+import snuggle.musix.aberrant.utils.SongShareCards
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -277,16 +278,13 @@ fun QueueMenu(
               text = stringResource(R.string.share),
               onClick = {
                 onDismiss()
-                val intent =
-                  Intent().apply {
-                    action = Intent.ACTION_SEND
+                SongShareCards.show(context, mediaMetadata.title, mediaMetadata.artists.joinToString(", ") { it.name }, R.string.share_song_link) {
+                  val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(
-                      Intent.EXTRA_TEXT,
-                      "https://music.youtube.com/watch?v=${mediaMetadata.id}",
-                    )
+                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${mediaMetadata.id}")
                   }
-                context.startActivity(Intent.createChooser(intent, null))
+                  context.startActivity(Intent.createChooser(intent, null))
+                }
               },
             ),
           ),

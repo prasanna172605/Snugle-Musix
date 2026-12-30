@@ -1,7 +1,6 @@
 package snuggle.musix.aberrant.ui.menu
 
 import android.annotation.SuppressLint
-import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -86,6 +85,7 @@ import snuggle.musix.aberrant.ui.utils.resize
 import snuggle.musix.aberrant.utils.joinByBullet
 import snuggle.musix.aberrant.utils.makeTimeString
 import snuggle.musix.aberrant.utils.rememberPreference
+import snuggle.musix.aberrant.utils.SongShareCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -691,14 +691,9 @@ fun YouTubePlaylistMenu(
                   )
                 },
                 onClick = {
-                  val intent =
-                    Intent().apply {
-                      action = Intent.ACTION_SEND
-                      type = "text/plain"
-                      putExtra(Intent.EXTRA_TEXT, playlist.shareLink)
-                    }
-                  context.startActivity(Intent.createChooser(intent, null))
                   onDismiss()
+                  SongShareCards.showPlaylist(context, playlist.title,
+                    playlist.author?.name ?: playlist.songCountText.orEmpty(), playlist.shareLink)
                 },
               ),
             )

@@ -1,6 +1,8 @@
 package snuggle.musix.aberrant.utils
 
 import android.graphics.Bitmap
+import android.content.Intent
+import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,6 +18,18 @@ import javax.imageio.ImageIO
 @Config(manifest = Config.NONE, sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SongShareCardsTest {
+  @Test fun sharesPngAndGifWithMimeTypeAndUriGrant() {
+    for (animated in listOf(false, true)) {
+      val uri = Uri.parse("content://com.snuggle.music.FileProvider/cache/song_share_cards/test." + if (animated) "gif" else "png")
+      val intent = SongShareCards.createImageShareIntent(uri, animated)
+      assertEquals(Intent.ACTION_SEND, intent.action)
+      assertEquals(if (animated) "image/gif" else "image/png", intent.type)
+      assertEquals(uri, intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+      assertEquals(uri, intent.clipData?.getItemAt(0)?.uri)
+      assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+  }
+
   @Test fun rendersLoopingMetadataAnimation() {
     val output = ByteArrayOutputStream()
     SongShareCards.writeAnimation(output, "தமிழ் பாடல்", "கலைஞர்")

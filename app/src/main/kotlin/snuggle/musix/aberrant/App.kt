@@ -113,10 +113,6 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
       return
     }
 
-    // Optional cold-launch logo; independent of Compose and skipped when disabled.
-    registerActivityLifecycleCallbacks(
-      snuggle.musix.aberrant.ui.intro.LaunchIntroController(applicationScope),
-    )
     AppContextHolder.initialize(this)
     snuggle.musix.aberrant.utils.cipher.CipherDeobfuscator.initialize(this)
     snuggle.musix.aberrant.utils.YTPlayerUtils.initialize()

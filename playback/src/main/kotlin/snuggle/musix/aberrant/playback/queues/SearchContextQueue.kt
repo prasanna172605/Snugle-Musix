@@ -1,6 +1,7 @@
 package snuggle.musix.aberrant.playback.queues
 
 import androidx.media3.common.MediaItem
+import com.music.innertube.YouTube
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.SongItem
@@ -12,6 +13,7 @@ import snuggle.musix.aberrant.extensions.toMediaItem
 import snuggle.musix.aberrant.models.MediaMetadata
 import snuggle.musix.aberrant.models.toMediaMetadata
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Search results keep their original context even on later recommendation pages.
@@ -25,31 +27,57 @@ class SearchContextQueue(
   private val knownArtists: List<SearchContextPolicy.Credit>,
   private val radio: Queue,
   private val facts: suspend (MediaMetadata) -> SearchContextPolicy.Facts,
+  private val albumCandidates: suspend () -> List<MediaMetadata> = { emptyList() },
 ) : Queue {
   override val preloadItem = seed
   override val sourceKey = "$SOURCE_PREFIX${seed.id}"
   private val seen = mutableSetOf<String>()
   private lateinit var intent: SearchContextPolicy.Intent
   private var stopped = true
+  private var radioStarted = false
 
-  private suspend fun accept(items: List<MediaItem>): List<MediaItem> {
+  private suspend fun accept(items: List<MediaItem>, fromSearchResults: Boolean = false, allowContextual: Boolean = false): List<MediaItem> {
     val accepted = mutableListOf<MediaItem>()
     for (item in items.take(MAX_PAGE_ITEMS)) {
       val metadata = item.metadata ?: continue
-      if (!seen.add(metadata.id)) continue
-      if (intent.accepts(facts(metadata))) accepted += item
+      if (metadata.id in seen) continue
+      val evidence = facts(metadata)
+      if (intent.accepts(evidence) || (allowContextual && intent.acceptsContextual(evidence, fromSearchResults))) {
+        seen.add(metadata.id)
+        accepted += item
+      }
     }
     return accepted
   }
 
   override suspend fun getInitialStatus(): Queue.Status {
-    stopped = true
+    stopped = false
+    radioStarted = false
     seen.clear()
     seen.add(seed.id)
     intent = SearchContextPolicy.resolve(query, facts(seed), knownArtists)
-    val visible = accept(candidates.map { it.toMediaItem() })
+    // Prefer verified matches but keep the exact search result candidates if the
+    // catalog omitted facts. Explicit conflicts remain rejected.
+    val visibleItems = candidates.map { it.toMediaItem() }
+    val verified = accept(visibleItems, fromSearchResults = true)
+    val visible = verified + accept(visibleItems, fromSearchResults = true, allowContextual = true)
+    if (visible.isNotEmpty()) return Queue.Status(query, listOf(seed.toMediaItem()) + visible, 0)
+    // A single top result often has no year/language in the search response. A
+    // matching album can provide real catalog evidence without unrestricted radio.
+    val albumMetadata = withTimeoutOrNull(4_000) {
+      try {
+        albumCandidates()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        emptyList()
+      }
+    }.orEmpty()
+    intent = SearchContextPolicy.resolve(query, facts(seed), knownArtists)
+    val album = accept(albumMetadata.map { it.toMediaItem() }, allowContextual = true)
+    if (album.isNotEmpty()) return Queue.Status(query, listOf(seed.toMediaItem()) + album, 0)
     val fetched = try {
-      accept(radio.getInitialStatus().items)
+      initialRadio(allowContextual = true)
     } catch (e: CancellationException) {
       throw e
     } catch (_: Exception) {
@@ -63,14 +91,25 @@ class SearchContextQueue(
     return Queue.Status(query, listOf(seed.toMediaItem()) + visible + fetched + additional, 0)
   }
 
-  override fun hasNextPage(): Boolean = !stopped && radio.hasNextPage()
+  private suspend fun initialRadio(allowContextual: Boolean): List<MediaItem> {
+    radioStarted = true
+    val related = radio.getInitialStatus().items
+    val strict = accept(related)
+    return strict + if (allowContextual && strict.isEmpty()) accept(related, allowContextual = true) else emptyList()
+  }
+
+  override fun hasNextPage(): Boolean = ::intent.isInitialized && !stopped && (!radioStarted || radio.hasNextPage())
 
   override suspend fun nextPage(): List<MediaItem> {
     // Bounded search for a matching continuation; do not degrade to random recommendations.
     repeat(MAX_EMPTY_PAGES) {
       if (!hasNextPage()) return emptyList()
       val matches = try {
-        accept(radio.nextPage())
+        if (!radioStarted) initialRadio(allowContextual = true) else {
+          val related = radio.nextPage()
+          val strict = accept(related)
+          strict + if (strict.isEmpty()) accept(related, allowContextual = true) else emptyList()
+        }
       } catch (e: CancellationException) {
         throw e
       } catch (_: Exception) {
@@ -122,15 +161,24 @@ class SearchContextQueue(
     ): Queue {
       val metadata = seed.toMediaMetadata()
       val albumYears = (visible + context).filterIsInstance<AlbumItem>()
-        .mapNotNull { album -> album.year?.let { album.id to it } }.toMap()
+        .mapNotNull { album -> album.year?.let { album.id to it } }.toMap().toMutableMap()
       return SearchContextQueue(
         query = query,
         seed = metadata,
-        candidates = visible.filterIsInstance<SongItem>().take(MAX_PAGE_ITEMS).map { it.toMediaMetadata() },
+        candidates = (visible + context).filterIsInstance<SongItem>().distinctBy { it.id }.take(MAX_PAGE_ITEMS).map { it.toMediaMetadata() },
         knownArtists = (visible + context).filterIsInstance<ArtistItem>()
           .map { SearchContextPolicy.Credit(it.id, it.title) },
         radio = YouTubeQueue.radio(metadata),
         facts = { catalogFacts(it, database, albumYears) },
+        albumCandidates = {
+          val albumId = metadata.album?.id
+          if (albumId.isNullOrBlank()) emptyList()
+          else {
+            val page = YouTube.album(albumId).getOrNull()
+            page?.album?.year?.let { albumYears[albumId] = it }
+            page?.songs.orEmpty().map { it.toMediaMetadata() }
+          }
+        },
       )
     }
   }

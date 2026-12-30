@@ -212,10 +212,6 @@ fun AppearanceSettings(
     )
 
   var showAppIconDialog by rememberSaveable { mutableStateOf(false) }
-  val (launchIntroEnabled, onLaunchIntroEnabledChange) =
-    rememberPreference(snuggle.musix.aberrant.ui.intro.LaunchIntroEnabledKey, defaultValue = false)
-  val (launchIntroSound, onLaunchIntroSoundChange) =
-    rememberPreference(snuggle.musix.aberrant.ui.intro.LaunchIntroSoundKey, defaultValue = false)
   val (enableHighRefreshRate, onEnableHighRefreshRateChange) =
     rememberPreference(snuggle.musix.aberrant.constants.EnableHighRefreshRateKey, defaultValue = true)
   val (liveBlurDensity, onLiveBlurDensityChange) =
@@ -1233,32 +1229,6 @@ fun AppearanceSettings(
                     ),
                   )
 
-                  add(
-                    Material3SettingsItem(
-                      icon = painterResource(R.drawable.play),
-                      title = { Text(stringResource(R.string.launch_intro_title)) },
-                      description = { Text(stringResource(R.string.launch_intro_desc)) },
-                      trailingContent = {
-                        Switch(checked = launchIntroEnabled, onCheckedChange = onLaunchIntroEnabledChange)
-                      },
-                      onClick = { onLaunchIntroEnabledChange(!launchIntroEnabled) },
-                    ),
-                  )
-                  add(
-                    Material3SettingsItem(
-                      icon = painterResource(R.drawable.volume_up),
-                      title = { Text(stringResource(R.string.launch_intro_sound_title)) },
-                      description = { Text(stringResource(R.string.launch_intro_sound_desc)) },
-                      enabled = launchIntroEnabled,
-                      trailingContent = {
-                        Switch(checked = launchIntroSound, enabled = launchIntroEnabled,
-                          onCheckedChange = onLaunchIntroSoundChange)
-                      },
-                      onClick = {
-                        if (launchIntroEnabled) onLaunchIntroSoundChange(!launchIntroSound)
-                      },
-                    ),
-                  )
                   add(
                     Material3SettingsItem(
                       icon = painterResource(R.drawable.water_drop),

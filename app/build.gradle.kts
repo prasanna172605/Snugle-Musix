@@ -39,7 +39,7 @@ android {
     applicationId = vivoIslandPackage ?: "com.snuggle.music"
     minSdk = 26
     targetSdk = 36
-    versionCode = 2006
+    versionCode = 2007
     versionName = "1.0.6"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -161,7 +161,9 @@ android {
       isCrunchPngs = false
       isDebuggable = false
       signingConfig =
-        if (
+        if (project.findProperty("unsignedReleaseCandidate") == "true") {
+          null
+        } else if (
           rootProject.file("keystore.jks").exists() || file("keystore/release.keystore").exists()
         ) {
           signingConfigs.getByName("release")
