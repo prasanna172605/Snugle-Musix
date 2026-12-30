@@ -84,7 +84,6 @@ fun ExtensionSettingsScreen(
 ) {
   val addons by viewModel.addons.collectAsState()
   var showDialog by remember { mutableStateOf(false) }
-  var extensionNamePreset by remember { mutableStateOf("") }
   val (preferExtensionAudio, onPreferExtensionAudioChange) =
     rememberPreference(key = PreferExtensionAudioKey, defaultValue = true)
   val (preferredAddonId, onPreferredAddonIdChange) =
@@ -127,22 +126,10 @@ fun ExtensionSettingsScreen(
             onClick = { onPreferExtensionAudioChange(!preferExtensionAudio) },
           ),
           Material3SettingsItem(
-            title = { Text("High Quality (320 kbps AAC)") },
-            description = { Text("Add your authorized AAC audio server") },
+            title = { Text("High Quality (320kbps) Music") },
+            description = { Text("Configure authorized custom audio addon servers below") },
             icon = painterResource(R.drawable.ic_hq),
-            onClick = {
-              extensionNamePreset = "320 kbps AAC"
-              showDialog = true
-            },
-          ),
-          Material3SettingsItem(
-            title = { Text("Lossless (FLAC)") },
-            description = { Text("Add your authorized lossless audio server") },
-            icon = painterResource(R.drawable.ic_hq),
-            onClick = {
-              extensionNamePreset = "Lossless FLAC"
-              showDialog = true
-            },
+            onClick = { showDialog = true },
           ),
         ),
     )
@@ -285,12 +272,9 @@ fun ExtensionSettingsScreen(
         listOf(
           Material3SettingsItem(
             title = { Text("Add Custom Server") },
-            description = { Text("Configure an authorized custom addon host") },
+            description = { Text("Configure a custom addon host") },
             icon = painterResource(R.drawable.add),
-            onClick = {
-              extensionNamePreset = ""
-              showDialog = true
-            },
+            onClick = { showDialog = true },
           ),
         ),
     )
@@ -298,7 +282,7 @@ fun ExtensionSettingsScreen(
     Spacer(Modifier.height(32.dp))
 
     if (showDialog) {
-      var name by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(extensionNamePreset)) }
+      var name by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue("")) }
       var url by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue("")) }
 
       snuggle.musix.aberrant.ui.component.TextFieldDialog(
