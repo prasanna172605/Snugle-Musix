@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,9 @@ fun BottomSheet(
   content: @Composable BoxScope.() -> Unit,
 ) {
   val density = LocalDensity.current
+  val pageState = LocalBottomSheetPageState.current
+  val menuState = LocalMenuState.current
+  val focusManager = LocalFocusManager.current
 
   Box(
     modifier =
@@ -103,8 +107,12 @@ fun BottomSheet(
           clip = true
         },
   ) {
-    if (!state.isCollapsed && !state.isDismissed) {
-      BackHandler(onBack = state::collapseSoft)
+    BackHandler(enabled = !state.isCollapsed && !state.isDismissed) {
+      if (dismissTopmostPlayerOverlay(pageState, menuState)) {
+        focusManager.clearFocus()
+      } else {
+        state.collapseSoft()
+      }
     }
 
     if (!state.isCollapsed) {

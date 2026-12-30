@@ -149,12 +149,14 @@ fun BottomSheetMenu(
     if (isNothing) RoundedCornerShape(topStart = tokens.sheetRadius, topEnd = tokens.sheetRadius)
     else RoundedCornerShape(28.dp)
 
+  val pageState = LocalBottomSheetPageState.current
+  BackHandler(enabled = state.isVisible && !pageState.isVisible) {
+    focusManager.clearFocus()
+    state.dismiss()
+  }
+
   if (glassEnabled) {
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.80f).dp
-    BackHandler(enabled = state.isVisible) {
-      focusManager.clearFocus()
-      state.isVisible = false
-    }
     Box(modifier = Modifier.fillMaxSize()) {
       AnimatedVisibility(
         visible = state.isVisible,

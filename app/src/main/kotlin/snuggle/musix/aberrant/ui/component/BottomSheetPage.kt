@@ -1,5 +1,6 @@
 package snuggle.musix.aberrant.ui.component
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,19 @@ class BottomSheetPageState(
   }
 }
 
+internal fun dismissTopmostPlayerOverlay(page: BottomSheetPageState, menu: MenuState): Boolean =
+  when {
+    page.isVisible -> {
+      page.dismiss()
+      true
+    }
+    menu.isVisible -> {
+      menu.dismiss()
+      true
+    }
+    else -> false
+  }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomSheetPage(
@@ -53,6 +67,10 @@ fun BottomSheetPage(
 ) {
   val focusManager = LocalFocusManager.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+  BackHandler(enabled = state.isVisible) {
+    focusManager.clearFocus()
+    state.dismiss()
+  }
 
   AnimatedBottomSheet(
     isVisible = state.isVisible,
