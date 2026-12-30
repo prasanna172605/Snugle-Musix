@@ -84,7 +84,7 @@ jobs:
             fi
           done
           test "$matched" -eq 1 || { echo "::error::No existing v1.0.5 APK has the same signing certificate. Refusing incompatible update."; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: snuggle-android-v1.0.6
           path: release/*.apk
@@ -140,7 +140,7 @@ jobs:
           } finally {
             if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue }
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: snuggle-windows-v1.0.6
           path: release/*.exe

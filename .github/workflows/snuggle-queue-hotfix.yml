@@ -88,7 +88,7 @@ jobs:
             cp "${apks[0]}" candidate/Snuggle-Musix-v1.0.6-build2007-unsigned.apk
           fi
           (cd candidate && sha256sum *.apk > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: snuggle-android-v1.0.6-build2007-${{ steps.signing.outputs.signed == 'true' && 'signed' || 'unsigned' }}
           path: candidate/*
