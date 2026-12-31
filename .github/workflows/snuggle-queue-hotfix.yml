@@ -35,11 +35,16 @@ jobs:
           printf '%s\n' 'android.useAndroidX=true' 'android.nonTransitiveRClass=false' 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' 'kotlin.daemon.jvmargs=-Xmx2g' 'org.gradle.parallel=false' 'org.gradle.workers.max=2' > gradle.properties
           chmod +x gradlew
       - name: Pre-fetch Robolectric test runtimes
+        timeout-minutes: 16
         run: |
           for ver in 13-robolectric-9030017-i7 15-robolectric-12650502-i7; do
             dir="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$ver"
             mkdir -p "$dir"
-            curl -fsSL --retry 5 --retry-delay 3 "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/$ver/android-all-instrumented-$ver.jar" -o "$dir/android-all-instrumented-$ver.jar"
+            jar="$dir/android-all-instrumented-$ver.jar"
+            # Use Maven Central\x27s canonical Apache endpoint and bound retry wall time.
+            timeout 420s curl -fsSL --connect-timeout 20 --max-time 180 --retry 2 --retry-max-time 240 --retry-delay 5 "https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/$ver/android-all-instrumented-$ver.jar" -o "$jar.part"
+            unzip -tq "$jar.part"
+            mv "$jar.part" "$jar"
           done
       - name: Test Android
         run: ./gradlew --no-daemon --max-workers=2 :core:testDebugUnitTest :lyrics:testDebugUnitTest :innertube:jvmTest :playback:testGmsDebugUnitTest :app:testUniversalGmsDebugUnitTest
