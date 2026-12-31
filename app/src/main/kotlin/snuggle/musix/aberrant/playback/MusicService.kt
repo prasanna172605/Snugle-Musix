@@ -172,6 +172,7 @@ import snuggle.musix.aberrant.extensions.toEnum
 import snuggle.musix.aberrant.extensions.toMediaItem
 import snuggle.musix.aberrant.generate.SongPlayStatsRepository
 import snuggle.musix.aberrant.lyrics.LyricsHelper
+import snuggle.musix.aberrant.models.MediaMetadata
 import snuggle.musix.aberrant.models.PersistPlayerState
 import snuggle.musix.aberrant.models.PersistQueue
 import snuggle.musix.aberrant.models.toMediaMetadata
